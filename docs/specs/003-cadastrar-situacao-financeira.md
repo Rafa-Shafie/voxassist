@@ -1,6 +1,6 @@
 # Spec 003: Cadastrar a situação financeira
 
-- **Status:** proposta (aprovada quando o Rafael integrar o pull request)
+- **Status:** aprovada pelo Rafael em 26/12/2026
 - **Data:** 26/12/2026
 
 ## Objetivo
