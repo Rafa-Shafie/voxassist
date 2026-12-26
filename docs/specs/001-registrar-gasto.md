@@ -1,6 +1,7 @@
 # Spec 001: Registrar gasto
 
-- **Status:** aprovada pelo Rafael em 26/12/2026
+- **Status:** pausada em 26/12/2026 (tinha sido aprovada no mesmo dia)
+- **Motivo da pausa:** o projeto passou a simular compras futuras em vez de registrar gastos passados. A confirmação antes de salvar, a idempotência e a validação do valor seguem nas próximas specs.
 - **Data:** 26/12/2026
 
 ## Objetivo
