@@ -24,8 +24,7 @@ final class CenarioDaSpec {
     /** O corte reduz o gasto variável de todos os meses. */
     static Orcamento orcamentoCom(Aporte aporte, Dinheiro corte) {
         return new Orcamento(
-                reais("3000.00"),
-                aporte,
+                new Renda(reais("3000.00"), aporte),
                 List.of(
                         Compromisso.mensal("Contas", reais("900.00"), JANEIRO),
                         Compromisso.mensal("Consultoria", reais("300.00"), JANEIRO).ate(YearMonth.of(2027, 6)),

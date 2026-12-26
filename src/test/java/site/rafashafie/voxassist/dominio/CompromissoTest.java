@@ -79,7 +79,42 @@ class CompromissoTest {
                 .hasMessageContaining("antes do início");
         assertThatThrownBy(() -> Compromisso.mensal("Academia", reais("150.00"), JULHO)
                 .comNovoValor(JUNHO, reais("160.00")))
-                .hasMessageContaining("depois do início");
+                .hasMessageContaining("novo valor");
+    }
+
+    @Test
+    @DisplayName("Spec 003, CA5 e CA6: encerrar antes libera os meses seguintes e guarda o fim previsto")
+    void encerraAntesDoPrevisto() {
+        Compromisso assinatura = Compromisso.mensal("Assinatura", reais("50.00"), YearMonth.of(2027, 1))
+                .ate(YearMonth.of(2027, 12))
+                .encerradoEm(YearMonth.of(2027, 4));
+
+        assertThat(assinatura.valorEm(YearMonth.of(2027, 4))).isEqualTo(reais("50.00"));
+        assertThat(assinatura.valorEm(YearMonth.of(2027, 5))).isEqualTo(Dinheiro.ZERO);
+        assertThat(assinatura.fimPrevisto()).isEqualTo(YearMonth.of(2027, 12));
+        assertThat(assinatura.fimReal()).isEqualTo(YearMonth.of(2027, 4));
+    }
+
+    @Test
+    @DisplayName("Spec 003, CA8: encerrar depois do previsto continua contando até o fim real")
+    void encerraDepoisDoPrevisto() {
+        Compromisso curso = Compromisso.mensal("Curso", reais("500.00"), YearMonth.of(2027, 1))
+                .ate(JUNHO)
+                .encerradoEm(AGOSTO);
+
+        assertThat(curso.valorEm(AGOSTO)).isEqualTo(reais("500.00"));
+        assertThat(curso.valorEm(YearMonth.of(2027, 9))).isEqualTo(Dinheiro.ZERO);
+    }
+
+    @Test
+    @DisplayName("Spec 003, CA10: reajustes antigos não são aplicados de novo")
+    void naoReaplicaReajustesAntigos() {
+        YearMonth janeiro = YearMonth.of(2027, 1);
+        Compromisso curso = Compromisso.informadoEm(janeiro, "Curso", reais("500.00"), YearMonth.of(2025, 1))
+                .comReajuste(new ReajusteAnual(new BigDecimal("10"), Month.JANUARY));
+
+        assertThat(curso.valorEm(janeiro)).isEqualTo(reais("500.00"));
+        assertThat(curso.valorEm(YearMonth.of(2028, 1))).isEqualTo(reais("550.00"));
     }
 
     private static Dinheiro reais(String valor) {

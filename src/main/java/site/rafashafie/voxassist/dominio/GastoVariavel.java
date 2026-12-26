@@ -11,6 +11,9 @@ public record GastoVariavel(Dinheiro padrao, Map<Month, Dinheiro> mesesDiferente
     public GastoVariavel {
         Objects.requireNonNull(padrao, "padrao");
         mesesDiferentes = Map.copyOf(mesesDiferentes);
+        if (padrao.ehNegativo() || mesesDiferentes.values().stream().anyMatch(Dinheiro::ehNegativo)) {
+            throw new RegraVioladaException("gastoVariavel", "O gasto variável não pode ser negativo");
+        }
     }
 
     public Dinheiro valorEm(YearMonth mes) {

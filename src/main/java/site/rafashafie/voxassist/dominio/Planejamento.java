@@ -27,7 +27,7 @@ public record Planejamento(
 
     public Simulacao simular(Compra compra) {
         if (compra.primeiroPagamento().isBefore(mesAtual)) {
-            throw new IllegalArgumentException("A compra não pode ser em um mês que já passou");
+            throw new RegraVioladaException("mes", "A compra não pode ser em um mês que já passou");
         }
         List<Compra> comACompra = comprasMais(compra);
         YearMonth fim = fimDaProjecao(mesAtual, comACompra);

@@ -1,3 +1,13 @@
 spring:
   application:
     name: voxassist
+  jpa:
+    hibernate:
+      ddl-auto: validate # quem cria as tabelas é o Flyway; o Hibernate só confere
+    open-in-view: false
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+
+server:
+  address: 127.0.0.1 # sem login ainda, então só este computador acessa

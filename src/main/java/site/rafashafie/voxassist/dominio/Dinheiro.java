@@ -15,11 +15,14 @@ public record Dinheiro(long centavos) {
 
     public static final Dinheiro ZERO = new Dinheiro(0);
 
-    /** Recusa mais de duas casas decimais em vez de arredondar (spec 002, R19). */
     public static Dinheiro emReais(String valor) {
-        BigDecimal reais = new BigDecimal(valor);
+        return emReais(new BigDecimal(valor));
+    }
+
+    /** Recusa mais de duas casas decimais em vez de arredondar (spec 002, R19). */
+    public static Dinheiro emReais(BigDecimal reais) {
         if (reais.scale() > CASAS_DECIMAIS) {
-            throw new IllegalArgumentException("O valor deve ter no máximo duas casas decimais: " + valor);
+            throw new RegraVioladaException("valor", "O valor deve ter no máximo duas casas decimais: " + reais);
         }
         return new Dinheiro(reais.movePointRight(CASAS_DECIMAIS).longValueExact());
     }
@@ -65,7 +68,7 @@ public record Dinheiro(long centavos) {
     /** Divide sem perder centavos: o que sobra vai para a primeira parcela (spec 002, R7). */
     public List<Dinheiro> dividirEm(int parcelas) {
         if (parcelas < 1) {
-            throw new IllegalArgumentException("O número de parcelas deve ser pelo menos 1: " + parcelas);
+            throw new RegraVioladaException("parcelas", "O número de parcelas deve ser pelo menos 1: " + parcelas);
         }
         long valorDaParcela = centavos / parcelas;
         long sobra = centavos % parcelas;

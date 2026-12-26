@@ -1,0 +1,15 @@
+# Banco para desenvolvimento. O Spring Boot sobe e desliga este arquivo sozinho.
+services:
+  banco:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: voxassist
+      POSTGRES_USER: voxassist
+      POSTGRES_PASSWORD: so-para-desenvolvimento
+    ports:
+      - "127.0.0.1::5432" # porta livre qualquer, visível só neste computador
+    volumes:
+      - dados:/var/lib/postgresql/data
+
+volumes:
+  dados:

@@ -11,11 +11,11 @@ public record Compra(String descricao, YearMonth primeiroPagamento, List<Dinheir
     public Compra {
         Objects.requireNonNull(primeiroPagamento, "primeiroPagamento");
         if (descricao == null || descricao.isBlank()) {
-            throw new IllegalArgumentException("A descrição da compra é obrigatória");
+            throw new RegraVioladaException("descricao", "A descrição da compra é obrigatória");
         }
         pagamentos = List.copyOf(pagamentos);
         if (pagamentos.isEmpty()) {
-            throw new IllegalArgumentException("A compra precisa de pelo menos um pagamento");
+            throw new RegraVioladaException("parcelas", "A compra precisa de pelo menos um pagamento");
         }
     }
 
@@ -49,7 +49,7 @@ public record Compra(String descricao, YearMonth primeiroPagamento, List<Dinheir
 
     private static Dinheiro exigirPositivo(Dinheiro preco) {
         if (preco == null || !preco.ehPositivo()) {
-            throw new IllegalArgumentException("O preço da compra deve ser maior que zero");
+            throw new RegraVioladaException("preco", "O preço da compra deve ser maior que zero");
         }
         return preco;
     }

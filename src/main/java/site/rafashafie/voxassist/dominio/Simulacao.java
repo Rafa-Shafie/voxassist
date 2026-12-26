@@ -33,4 +33,8 @@ public record Simulacao(
     public Dinheiro totalQueSaiDaReserva() {
         return MesProjetado.totalQueSaiDaReserva(meses);
     }
+
+    public Dinheiro totalQueFalta() {
+        return meses.stream().map(MesProjetado::faltou).reduce(Dinheiro.ZERO, Dinheiro::mais);
+    }
 }

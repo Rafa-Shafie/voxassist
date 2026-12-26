@@ -8,7 +8,7 @@ public record CustoDoParcelamento(Dinheiro aVista, Dinheiro parcelado) {
 
     public CustoDoParcelamento {
         if (!aVista.ehPositivo() || !parcelado.ehPositivo()) {
-            throw new IllegalArgumentException("Os preços devem ser maiores que zero");
+            throw new RegraVioladaException("preco", "Os preços devem ser maiores que zero");
         }
     }
 

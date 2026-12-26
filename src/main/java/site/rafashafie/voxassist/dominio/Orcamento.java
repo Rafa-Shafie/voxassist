@@ -6,14 +6,12 @@ import java.util.Objects;
 
 /** O que entra e o que sai em cada mês, antes das compras confirmadas. */
 public record Orcamento(
-        Dinheiro renda,
-        Aporte aporte,
+        Renda renda,
         List<Compromisso> compromissos,
         GastoVariavel gastoVariavel) {
 
     public Orcamento {
         Objects.requireNonNull(renda, "renda");
-        Objects.requireNonNull(aporte, "aporte");
         Objects.requireNonNull(gastoVariavel, "gastoVariavel");
         compromissos = List.copyOf(compromissos);
     }
@@ -25,12 +23,12 @@ public record Orcamento(
     }
 
     public Dinheiro aporteMensal() {
-        return aporte.sobre(renda);
+        return renda.aporteMensal();
     }
 
     /** Pode ser negativa: significa que o mês gasta mais do que recebe. */
     public Dinheiro folgaEm(YearMonth mes) {
-        return renda
+        return renda.valor()
                 .menos(aporteMensal())
                 .menos(totalDeCompromissosEm(mes))
                 .menos(gastoVariavel.valorEm(mes));
