@@ -1,6 +1,7 @@
 package site.rafashafie.voxassist.dominio;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +30,19 @@ public record Dinheiro(long centavos) {
 
     public Dinheiro menos(Dinheiro outro) {
         return new Dinheiro(Math.subtractExact(centavos, outro.centavos));
+    }
+
+    /** Ex.: 20 por cento de R$ 3.000,00 são R$ 600,00. Meio centavo arredonda para cima. */
+    public Dinheiro porcentagem(BigDecimal percentual) {
+        BigDecimal resultado = BigDecimal.valueOf(centavos)
+                .multiply(percentual)
+                .movePointLeft(2)
+                .setScale(0, RoundingMode.HALF_UP);
+        return new Dinheiro(resultado.longValueExact());
+    }
+
+    public boolean ehPositivo() {
+        return centavos > 0;
     }
 
     /** Divide sem perder centavos: o que sobra vai para a primeira parcela (spec 002, R7). */
