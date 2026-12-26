@@ -4,7 +4,7 @@ API de orçamento por voz que responde: **"o que acontece com o meu dinheiro se 
 
 Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA entende o pedido e explica o resultado.
 
-> **Em construção.** Já existem a base do projeto e a representação de dinheiro. A simulação, a API, a IA e o áudio ainda não.
+> **Em construção.** O cálculo da simulação está pronto e testado. A API, o banco de dados, a IA e o áudio ainda não.
 
 ## Como executar
 

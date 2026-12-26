@@ -45,6 +45,14 @@ public record Dinheiro(long centavos) {
         return centavos > 0;
     }
 
+    public boolean ehNegativo() {
+        return centavos < 0;
+    }
+
+    public Dinheiro menorEntre(Dinheiro outro) {
+        return centavos <= outro.centavos ? this : outro;
+    }
+
     /** Divide sem perder centavos: o que sobra vai para a primeira parcela (spec 002, R7). */
     public List<Dinheiro> dividirEm(int parcelas) {
         if (parcelas < 1) {
