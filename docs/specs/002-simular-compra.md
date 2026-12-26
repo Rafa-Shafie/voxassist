@@ -1,0 +1,120 @@
+# Spec 002: Simular uma compra
+
+- **Status:** aprovada pelo Rafael em 26/12/2026
+- **Data:** 26/12/2026
+
+## Objetivo
+
+Responder "o que acontece com o meu dinheiro se eu comprar isto?" antes da compra, com números calculados pelo código e sem decidir pela pessoa.
+
+> Todos os valores deste documento são fictícios.
+
+## Palavras usadas nesta spec
+
+| Palavra | Significado |
+|---|---|
+| Compromisso | Gasto fixo mensal, com início e, se houver, fim. |
+| Gasto variável | Quanto a pessoa espera gastar no mês fora dos compromissos. |
+| Aporte | Valor investido todo mês. Não conta como dinheiro livre. |
+| Folga | O que sobra no mês: renda − aporte − compromissos − gasto variável − compras confirmadas. |
+| Saldo livre | Folga acumulada de um mês para o outro. |
+| Reserva | Dinheiro já investido. Só é usado se o saldo livre não bastar. |
+| Compra confirmada | Compra simulada que a pessoa disse que vai fazer, mesmo que ainda não tenha feito. |
+
+## Dados de que a simulação precisa
+
+Como a pessoa informa esses dados fica em outra spec. Aqui eles já existem.
+
+| Dado | Detalhes |
+|---|---|
+| Renda mensal | Valor líquido. |
+| Aporte mensal | Valor fixo ou percentual da renda. |
+| Compromissos | Valor, mês de início e, se houver: mês de fim, reajuste anual (percentual e mês) e novo valor já anunciado (valor e mês em que passa a valer). |
+| Gasto variável | Valor padrão, com valor próprio para meses diferentes, como novembro e dezembro. |
+| Saldo livre e reserva | Quanto há de cada um hoje. |
+| Compras confirmadas | As que já contam nos próximos meses. |
+
+E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pagamento.
+
+## Regras
+
+### Cálculo
+
+- **R1.** Todo número da resposta vem do código. A IA entende o pedido e explica o resultado, mas não calcula.
+- **R2.** A simulação cobre 12 meses, ou até a última parcela, se ela vier depois.
+- **R3.** Um compromisso só conta entre o início e o fim dele, incluindo os dois meses.
+- **R4.** O reajuste anual vale a partir do mês indicado e se acumula de um ano para o outro.
+- **R5.** O gasto variável sempre entra na conta. Mês sem valor próprio usa o padrão.
+- **R6.** Compra à vista pesa no mês da compra. Parcelada, a primeira parcela cai no mês seguinte.
+- **R7.** A soma das parcelas é igual ao total. Centavos que sobram da divisão vão para a primeira parcela.
+- **R8.** Se faltar saldo livre no mês, a diferença sai da reserva, que não é reposta automaticamente.
+- **R20.** Se um compromisso muda de preço, como uma assinatura que sobe em maio, o novo valor vale a partir do mês indicado. Se cair no mesmo mês do reajuste anual, vale o novo valor.
+- **R21.** Renda eventual, como bônus, nunca é prevista. Quando recebida, soma-se ao saldo livre. O gasto extra que só existiria por causa dela também não entra no gasto variável.
+
+### Resposta
+
+- **R9.** O resultado é um destes três:
+
+| Resultado | Quando |
+|---|---|
+| Cabe | O saldo livre cobre todos os meses. |
+| Cabe usando a reserva | Falta saldo livre em algum mês, mas a reserva cobre. |
+| Não cabe | Nem a reserva cobre algum mês. |
+
+- **R10.** Ao usar a reserva, a resposta diz em quais meses, quanto sai em cada um e quanto resta.
+- **R11.** Se não couber só com o saldo livre, a resposta diz o primeiro mês em que a compra à vista caberia sem a reserva, procurando até 24 meses à frente.
+- **R12.** Se algum mês já ficaria sem saldo livre mesmo sem a compra, a resposta avisa.
+- **R13.** Com faixa de preço, o menor e o maior valor são simulados.
+- **R14.** Com preço à vista e parcelado, a resposta mostra a diferença em reais e em percentual.
+- **R15.** A resposta mostra consequências e nunca manda comprar ou não comprar.
+
+### Compras em sequência
+
+- **R16.** Simular não salva nada.
+- **R17.** Só a compra confirmada passa a contar nas próximas simulações.
+- **R18.** Confirmar a mesma simulação duas vezes gera uma única compra.
+- **R19.** O preço precisa ser maior que zero, com no máximo duas casas decimais, e o número de parcelas, pelo menos 1.
+
+## Cenário dos exemplos
+
+Hoje é janeiro de 2027. Renda de R$ 3.000, aporte de R$ 600, saldo livre zero e reserva de R$ 2.000.
+
+- **Compromissos:** contas de R$ 900, sem fim; consultoria de R$ 300 até junho; academia de R$ 150 a partir de julho.
+- **Gasto variável:** R$ 500, exceto novembro (R$ 900) e dezembro (R$ 1.100).
+- **Folga resultante:** R$ 700 de janeiro a junho, R$ 850 de julho a outubro, R$ 450 em novembro e R$ 250 em dezembro.
+
+## Critérios de aceite
+
+Cada critério vira pelo menos um teste.
+
+| Nº | Quando a pessoa simula | Então |
+|---|---|---|
+| CA1 | R$ 700 à vista em janeiro | cabe |
+| CA2 | R$ 3.000 à vista em janeiro | cabe usando a reserva: saem R$ 2.300 em janeiro e restam R$ 300; sem a reserva, caberia em maio |
+| CA3 | R$ 5.000 à vista em janeiro | não cabe: faltam R$ 1.700 mesmo com a reserva; sem ela, caberia em julho |
+| CA4 | entre R$ 5.000 e R$ 7.000 à vista | sem a reserva, o menor preço cabe em julho e o maior, em outubro |
+| CA5 | R$ 3.600 em 6 vezes, comprando em janeiro | cabe, com parcelas de R$ 600 de fevereiro a julho |
+| CA6 | R$ 12.000 em 10 vezes, comprando em janeiro | cabe usando a reserva: saem R$ 3.950 no total, de março a novembro |
+| CA7 | R$ 10.990 à vista ou R$ 12.000 em 10 vezes | o parcelado custa R$ 1.010 a mais, cerca de 9,2% |
+| CA8 | R$ 1.200 à vista em março, sem outras compras | cabe |
+| CA9 | o mesmo do CA8, depois de confirmar a compra do CA5 | cabe usando a reserva: saem R$ 300 em março; sem ela, caberia em junho |
+| CA10 | o mesmo do CA8, depois de simular o CA5 sem confirmar | cabe, igual ao CA8 |
+| CA11 | e confirma a mesma simulação duas vezes | existe uma única compra confirmada |
+| CA12 | R$ 100,00 em 3 vezes | parcelas de R$ 33,34, R$ 33,33 e R$ 33,33 |
+| CA13 | preço zero, negativo ou com três casas decimais | é recusado, e a mensagem aponta o preço |
+
+Para mudanças de valor e renda eventual:
+
+| Nº | Dado | Então |
+|---|---|---|
+| CA14 | compromisso de R$ 500 com reajuste de 10% todo janeiro, a partir de 2028 | R$ 500 em dezembro de 2027, R$ 550 em janeiro de 2028 e R$ 605 em janeiro de 2029 |
+| CA15 | assinatura de R$ 40 que passa a custar R$ 50 em maio de 2027 | R$ 40 em abril de 2027 e R$ 50 de maio em diante |
+| CA16 | cenário dos exemplos, com um bônus de R$ 2.500 já recebido em janeiro | a compra do CA2 cabe, sem usar a reserva |
+
+## Fora desta spec
+
+- Cadastrar renda, compromissos, gastos variáveis e reserva.
+- Conversa por texto ou voz.
+- Alterar ou desistir de uma compra confirmada.
+- Rendimento da reserva, juros mensais do parcelamento e pesquisa de preços.
+- Calcular o gasto variável de cada mês a partir do histórico de vários anos. Por enquanto, a pessoa informa os valores.
