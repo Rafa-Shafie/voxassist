@@ -24,10 +24,14 @@ public record Orcamento(
                 .reduce(Dinheiro.ZERO, Dinheiro::mais);
     }
 
+    public Dinheiro aporteMensal() {
+        return aporte.sobre(renda);
+    }
+
     /** Pode ser negativa: significa que o mês gasta mais do que recebe. */
     public Dinheiro folgaEm(YearMonth mes) {
         return renda
-                .menos(aporte.sobre(renda))
+                .menos(aporteMensal())
                 .menos(totalDeCompromissosEm(mes))
                 .menos(gastoVariavel.valorEm(mes));
     }
