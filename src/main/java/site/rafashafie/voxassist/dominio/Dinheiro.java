@@ -41,6 +41,15 @@ public record Dinheiro(long centavos) {
         return new Dinheiro(resultado.longValueExact());
     }
 
+    /** Divide arredondando para cima, para que as partes nunca somem menos que o total. */
+    Dinheiro divididoParaCima(long partes) {
+        return new Dinheiro(Math.ceilDiv(centavos, partes));
+    }
+
+    Dinheiro maiorEntre(Dinheiro outro) {
+        return centavos >= outro.centavos ? this : outro;
+    }
+
     public boolean ehPositivo() {
         return centavos > 0;
     }

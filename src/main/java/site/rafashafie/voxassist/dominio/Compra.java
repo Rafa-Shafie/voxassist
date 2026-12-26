@@ -39,6 +39,10 @@ public record Compra(String descricao, YearMonth primeiroPagamento, List<Dinheir
         return primeiroPagamento.plusMonths(pagamentos.size() - 1L);
     }
 
+    public boolean ehParcelada() {
+        return pagamentos.size() > 1;
+    }
+
     public Dinheiro total() {
         return pagamentos.stream().reduce(Dinheiro.ZERO, Dinheiro::mais);
     }

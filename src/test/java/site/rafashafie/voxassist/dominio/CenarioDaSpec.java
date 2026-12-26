@@ -18,6 +18,11 @@ final class CenarioDaSpec {
     }
 
     static Orcamento orcamentoCom(Aporte aporte) {
+        return orcamentoCom(aporte, Dinheiro.ZERO);
+    }
+
+    /** O corte reduz o gasto variável de todos os meses. */
+    static Orcamento orcamentoCom(Aporte aporte, Dinheiro corte) {
         return new Orcamento(
                 reais("3000.00"),
                 aporte,
@@ -25,9 +30,9 @@ final class CenarioDaSpec {
                         Compromisso.mensal("Contas", reais("900.00"), JANEIRO),
                         Compromisso.mensal("Consultoria", reais("300.00"), JANEIRO).ate(YearMonth.of(2027, 6)),
                         Compromisso.mensal("Academia", reais("150.00"), YearMonth.of(2027, 7))),
-                new GastoVariavel(reais("500.00"), Map.of(
-                        Month.NOVEMBER, reais("900.00"),
-                        Month.DECEMBER, reais("1100.00"))));
+                new GastoVariavel(reais("500.00").menos(corte), Map.of(
+                        Month.NOVEMBER, reais("900.00").menos(corte),
+                        Month.DECEMBER, reais("1100.00").menos(corte))));
     }
 
     static Planejamento planejamentoCom(Saldos saldos) {

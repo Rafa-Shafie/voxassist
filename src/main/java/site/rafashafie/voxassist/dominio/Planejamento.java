@@ -41,7 +41,14 @@ public record Planejamento(
         Optional<YearMonth> primeiroMes =
                 resultado == Resultado.CABE ? Optional.empty() : primeiroMesSemReserva(compra);
 
-        return new Simulacao(compra, resultado, meses, jaApertados, primeiroMes);
+        boolean dependeDeAportes = MesProjetado.totalQueSaiDaReserva(meses)
+                .menos(saldosDeHoje.reserva()).ehPositivo();
+        Optional<Dinheiro> corte = resultado != Resultado.CABE && compra.ehParcelada()
+                ? Optional.of(corteMensalAte(compra.ultimoPagamento(), comACompra))
+                : Optional.empty();
+
+        return new Simulacao(
+                compra, resultado, meses, jaApertados, primeiroMes, dependeDeAportes, corte);
     }
 
     /** Cada mês começa com os saldos com que o anterior terminou. */
@@ -57,6 +64,24 @@ public record Planejamento(
             saldos = fechado.saldos();
         }
         return meses;
+    }
+
+    /**
+     * O buraco acumulado até cada mês precisa caber no que foi cortado até ali.
+     * O mês mais exigente define o corte.
+     */
+    private Dinheiro corteMensalAte(YearMonth ultimaParcela, List<Compra> compras) {
+        Dinheiro acumulado = saldosDeHoje.livre();
+        Dinheiro corte = Dinheiro.ZERO;
+        long mesesPassados = 0;
+
+        for (YearMonth mes = mesAtual; !mes.isAfter(ultimaParcela); mes = mes.plusMonths(1)) {
+            mesesPassados++;
+            acumulado = acumulado.mais(orcamento.folgaEm(mes)).menos(pagamentosEm(mes, compras));
+            Dinheiro buraco = Dinheiro.ZERO.menos(acumulado);
+            corte = corte.maiorEntre(buraco.divididoParaCima(mesesPassados));
+        }
+        return corte;
     }
 
     private Optional<YearMonth> primeiroMesSemReserva(Compra compra) {
