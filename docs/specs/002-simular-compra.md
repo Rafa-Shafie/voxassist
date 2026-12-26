@@ -66,6 +66,8 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 - **R12.** Se algum mês já ficaria sem saldo livre mesmo sem a compra, a resposta avisa.
 - **R13.** Com faixa de preço, o menor e o maior valor são simulados.
 - **R14.** Com preço à vista e parcelado, a resposta mostra a diferença em reais e em percentual.
+- **R22.** Se a compra usar mais do que a reserva de hoje, a resposta traz um ponto de atenção: ela só fecha se os próximos aportes acontecerem. É um aviso, não uma proibição.
+- **R23.** Em compra parcelada que não cabe só no saldo livre, a resposta diz quanto seria preciso cortar por mês, do mês atual até a última parcela, para não usar a reserva.
 - **R15.** A resposta mostra consequências e nunca manda comprar ou não comprar.
 
 ### Compras em sequência
@@ -102,6 +104,11 @@ Cada critério vira pelo menos um teste.
 | CA11 | e confirma a mesma simulação duas vezes | existe uma única compra confirmada |
 | CA12 | R$ 100,00 em 3 vezes | parcelas de R$ 33,34, R$ 33,33 e R$ 33,33 |
 | CA13 | preço zero, negativo ou com três casas decimais | é recusado, e a mensagem aponta o preço |
+
+| CA17 | o mesmo do CA6 | há ponto de atenção: saem R$ 3.950, e a reserva de hoje é de R$ 2.000 |
+| CA18 | o mesmo do CA2 | há ponto de atenção: saem R$ 2.300, e a reserva de hoje é de R$ 2.000 |
+| CA19 | o mesmo do CA6 | seria preciso cortar R$ 359,10 por mês para não usar a reserva |
+| CA20 | R$ 12.000 em 24 vezes, comprando em janeiro | cabe, com parcelas de R$ 500, sem ponto de atenção |
 
 Para mudanças de valor e renda eventual:
 

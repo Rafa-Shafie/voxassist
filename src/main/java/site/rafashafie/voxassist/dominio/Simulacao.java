@@ -9,13 +9,17 @@ import java.util.Optional;
  *
  * @param mesesApertadosSemACompra meses em que o saldo livre já não bastaria, mesmo sem comprar (R12)
  * @param primeiroMesSemReserva    quando a compra à vista caberia só com o saldo livre (R11)
+ * @param dependeDeAportesFuturos  usa mais do que a reserva de hoje; pede atenção, não proíbe (R22)
+ * @param corteMensalNecessario    quanto cortar por mês, até a última parcela, para não usar a reserva (R23)
  */
 public record Simulacao(
         Compra compra,
         Resultado resultado,
         List<MesProjetado> meses,
         List<YearMonth> mesesApertadosSemACompra,
-        Optional<YearMonth> primeiroMesSemReserva) {
+        Optional<YearMonth> primeiroMesSemReserva,
+        boolean dependeDeAportesFuturos,
+        Optional<Dinheiro> corteMensalNecessario) {
 
     public Simulacao {
         meses = List.copyOf(meses);
@@ -27,6 +31,6 @@ public record Simulacao(
     }
 
     public Dinheiro totalQueSaiDaReserva() {
-        return meses.stream().map(MesProjetado::saiuDaReserva).reduce(Dinheiro.ZERO, Dinheiro::mais);
+        return MesProjetado.totalQueSaiDaReserva(meses);
     }
 }

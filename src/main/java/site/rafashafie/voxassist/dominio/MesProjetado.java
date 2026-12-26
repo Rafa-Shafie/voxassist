@@ -1,6 +1,7 @@
 package site.rafashafie.voxassist.dominio;
 
 import java.time.YearMonth;
+import java.util.List;
 
 /**
  * Como um mês termina.
@@ -23,6 +24,10 @@ public record MesProjetado(YearMonth mes, Saldos saldos, Dinheiro saiuDaReserva,
         Dinheiro saiu = precisa.menorEntre(reserva);
         return new MesProjetado(
                 mes, new Saldos(Dinheiro.ZERO, reserva.menos(saiu)), saiu, precisa.menos(saiu));
+    }
+
+    static Dinheiro totalQueSaiDaReserva(List<MesProjetado> meses) {
+        return meses.stream().map(MesProjetado::saiuDaReserva).reduce(Dinheiro.ZERO, Dinheiro::mais);
     }
 
     public boolean usouReserva() {

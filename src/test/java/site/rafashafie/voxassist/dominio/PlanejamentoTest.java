@@ -88,8 +88,7 @@ class PlanejamentoTest {
     @Test
     @DisplayName("CA6: R$ 12.000 em 10 vezes usa R$ 3.950 da reserva, de março a novembro")
     void parceladoUsaAReservaPorVariosMeses() {
-        Simulacao simulacao = planejamento.simular(
-                Compra.parcelada("Computador", reais("12000.00"), JANEIRO, 10));
+        Simulacao simulacao = planejamento.simular(computadorEmDezVezes());
 
         assertThat(simulacao.resultado()).isEqualTo(CABE_USANDO_A_RESERVA);
         assertThat(simulacao.totalQueSaiDaReserva()).isEqualTo(reais("3950.00"));
@@ -128,6 +127,41 @@ class PlanejamentoTest {
     }
 
     @Test
+    @DisplayName("CA17 e CA18: usar mais do que a reserva de hoje pede atenção, sem mudar o resultado")
+    void avisaQueDependeDeAportesFuturos() {
+        Simulacao computador = planejamento.simular(computadorEmDezVezes());
+        Simulacao aVista = planejamento.simular(aVista("3000.00", JANEIRO));
+
+        assertThat(computador.dependeDeAportesFuturos()).isTrue();
+        assertThat(computador.resultado()).isEqualTo(CABE_USANDO_A_RESERVA);
+        assertThat(aVista.dependeDeAportesFuturos()).isTrue();
+        assertThat(planejamento.simular(aVista("2500.00", JANEIRO)).dependeDeAportesFuturos()).isFalse();
+    }
+
+    @Test
+    @DisplayName("CA19: cortar R$ 359,10 por mês basta para não usar a reserva; um centavo a menos, não")
+    void calculaOCorteMensal() {
+        assertThat(planejamento.simular(computadorEmDezVezes()).corteMensalNecessario())
+                .contains(reais("359.10"));
+
+        assertThat(cortando("359.10").simular(computadorEmDezVezes()).resultado()).isEqualTo(CABE);
+        assertThat(cortando("359.09").simular(computadorEmDezVezes()).resultado())
+                .isEqualTo(CABE_USANDO_A_RESERVA);
+    }
+
+    @Test
+    @DisplayName("CA20: R$ 12.000 em 24 vezes cabe, sem ponto de atenção")
+    void parcelaMenorCabe() {
+        Simulacao simulacao = planejamento.simular(
+                Compra.parcelada("Computador", reais("12000.00"), JANEIRO, 24));
+
+        assertThat(simulacao.compra().pagamentoEm(FEVEREIRO)).isEqualTo(reais("500.00"));
+        assertThat(simulacao.resultado()).isEqualTo(CABE);
+        assertThat(simulacao.dependeDeAportesFuturos()).isFalse();
+        assertThat(simulacao.corteMensalNecessario()).isEmpty();
+    }
+
+    @Test
     @DisplayName("R2: a projeção vai até a última parcela quando ela passa de 12 meses")
     void projecaoAcompanhaAsParcelas() {
         Simulacao simulacao = planejamento.simular(
@@ -161,6 +195,15 @@ class PlanejamentoTest {
 
         assertThat(custo.diferenca()).isEqualTo(reais("1010.00"));
         assertThat(custo.percentual()).isEqualByComparingTo("9.2");
+    }
+
+    private Planejamento cortando(String corte) {
+        Orcamento comCorte = CenarioDaSpec.orcamentoCom(new Aporte.Fixo(reais("600.00")), reais(corte));
+        return new Planejamento(JANEIRO, comCorte, planejamento.saldosDeHoje(), planejamento.comprasConfirmadas());
+    }
+
+    private static Compra computadorEmDezVezes() {
+        return Compra.parcelada("Computador", reais("12000.00"), JANEIRO, 10);
     }
 
     private static Compra aVista(String preco, YearMonth mes) {
