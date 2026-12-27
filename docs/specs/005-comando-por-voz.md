@@ -1,11 +1,11 @@
 # Spec 005: Comando por voz
 
-- **Status:** proposta, aguardando aprovação do Rafael
+- **Status:** proposta. O Rafael já respondeu às três decisões; falta aprovar o texto final
 - **Data:** 27/12/2026
 
 ## Objetivo
 
-Falar uma frase, como "e se eu comprar um tablet de 3 mil reais?", e ouvir a resposta. O que a spec 004 faz com texto continua igual: esta spec só acrescenta o áudio na entrada e na saída.
+Falar uma frase, como "e se eu comprar um tablet de 3 mil reais?", e receber a resposta em texto e, se pedir, em voz. O que a spec 004 faz com texto continua igual: esta spec só acrescenta o áudio na entrada e na saída.
 
 > Todos os valores deste documento são fictícios.
 
@@ -14,31 +14,34 @@ Falar uma frase, como "e se eu comprar um tablet de 3 mil reais?", e ouvir a res
 1. A pessoa envia um arquivo de áudio.
 2. A IA transcreve: transforma a fala em texto.
 3. O texto segue o mesmo caminho do comando por texto (spec 004): a IA escolhe a ferramenta, e o código calcula e escreve a resposta.
-4. A IA lê a resposta em voz alta, e o áudio volta junto com o texto e os números.
+4. Se a pessoa pediu voz, a IA lê a resposta em voz alta, e o áudio volta junto com o texto e os números.
 
-São três pedidos à IA: transcrever, escolher a ferramenta e falar. Em nenhum deles ela calcula ou salva algo.
+São dois pedidos à IA, transcrever e escolher a ferramenta, e um terceiro, falar, só com a voz pedida. Em nenhum deles ela calcula ou salva algo.
 
 ## O pedido e a resposta
 
-`POST /comandos/audio` recebe o arquivo e devolve o mesmo JSON do `/comandos`, com dois campos a mais:
+`POST /comandos/audio` recebe o arquivo e, se a pessoa quiser ouvir a resposta, a opção `voz=true`. Devolve o mesmo JSON do `/comandos`, com dois campos a mais:
 
 | Campo | O que traz |
 |---|---|
-| `frase` | o que a IA ouviu, para a pessoa notar um erro |
+| `frase` | a frase transcrita, para a pessoa notar um erro |
 | `texto`, `simulacao`, `compras` | iguais aos do `/comandos` |
-| `audio` | a resposta falada, em WAV, codificada em Base64 (um jeito de levar um arquivo dentro do JSON). Vazio se a voz falhar |
+| `audio` | a resposta falada, em WAV, codificada em Base64 (um jeito de levar um arquivo dentro do JSON). Vazio se a voz não foi pedida ou se ela falhar |
 
 ## Regras
 
 ### Entrada
 
-- **R1.** O áudio pode ser WAV, MP3, M4A, OGG, WebM ou FLAC, com até 10 MB. Arquivo vazio, maior ou de outro formato é recusado sem chamar a IA.
+- **R1.** O áudio pode ser WAV, MP3, M4A, OGG, WebM ou FLAC, com até 10 MB. O tipo é conferido pelo conteúdo do arquivo, e não pelo nome nem pelo tipo que quem enviou declarou. Arquivo vazio, maior ou de outro tipo é recusado antes de chamar a IA.
 - **R2.** A transcrição é pedida em português do Brasil e só escreve o que foi dito. Ela não responde, não resume e não corrige valores.
-- **R3.** Se não houver fala, nada é simulado, e a resposta pede para gravar de novo.
+- **R16.** Valor falado sem centavos continua sem centavos: "dez mil novecentos e noventa" é R$ 10.990, e não R$ 10,99.
+- **R3.** Se não houver fala, a resposta pede para falar de novo. Nada é simulado, e a IA não é chamada para escolher a ferramenta.
 - **R4.** A frase transcrita passa por todas as regras da spec 004, inclusive o limite de 500 caracteres.
 
 ### Saída
 
+- **R17.** A voz é opcional. Sem pedir, volta só o texto, e o serviço de voz não é chamado.
+- **R18.** Depois de transcrever, toda resposta mostra a frase transcrita, inclusive quando o pedido é recusado, faltam dados ou a IA falha na etapa seguinte.
 - **R5.** O que a voz lê é escrito pelo código. A IA só transforma esse texto em som.
 - **R6.** Se a compra usar a reserva em mais de três meses, a voz diz o total, o primeiro e o último mês, em vez de ler mês por mês. O `texto` continua completo.
 - **R7.** A voz não lê endereços da API, como `PUT /compras`. Para explicar como confirmar, ela diz que as instruções estão no texto.
@@ -48,22 +51,22 @@ São três pedidos à IA: transcrever, escolher a ferramenta e falar. Em nenhum 
 ### Segurança
 
 - **R10.** O provedor recebe o áudio, a frase, as instruções e o texto que a voz vai ler. **Isso muda a privacidade em relação à spec 004:** o texto lido traz valores da simulação, quanto resta da reserva e, na consulta, as compras confirmadas. Renda, compromissos e o resto do cadastro continuam sem ser enviados.
-- **R11.** O comando por texto continua sem enviar esses valores. Só o comando por voz envia.
-- **R12.** O áudio, a frase e a resposta não são gravados em disco nem no banco, e não vão para os logs.
+- **R11.** O comando por texto continua sem enviar esses valores. Só o comando por voz envia, e o texto da resposta só vai se a voz for pedida.
+- **R12.** Nenhum áudio é guardado, nem o enviado nem o da resposta: não vai para o disco nem para o banco. A transcrição e a resposta também não vão para os logs.
 - **R13.** O comando por voz nunca salva nada, como na spec 004.
 - **R14.** Se a transcrição ou a escolha da ferramenta falhar, demorar demais, atingir o limite ou estiver sem chave, a resposta explica que a IA está indisponível. O resto da API continua funcionando.
 - **R15.** Nenhum pedido à IA é repetido sozinho, para não gastar o limite.
 
 ## Critérios de aceite
 
-Usam o cenário da spec 002, em janeiro de 2027. Cada critério vira pelo menos um teste.
+Usam o cenário da spec 002, em janeiro de 2027. Cada critério vira pelo menos um teste. Onde a tabela fala de voz, a pessoa enviou `voz=true`.
 
 | Nº | Quando a pessoa envia | Então |
 |---|---|---|
-| CA1 | um áudio com "E se eu comprar um tablet de 3 mil reais?" | a mesma simulação do CA1 da spec 004, com a frase ouvida e um áudio WAV |
+| CA1 | um áudio com "E se eu comprar um tablet de 3 mil reais?" | a mesma simulação do CA1 da spec 004, com a frase transcrita e, por ter pedido voz, um áudio WAV |
 | CA2 | um áudio com "Quero comprar uma bicicleta" | pergunta o preço, em texto e em voz, e não simula |
-| CA3 | um áudio sem fala | nada é simulado, e a resposta pede para gravar de novo |
-| CA4 | um arquivo vazio, de 11 MB ou em PDF | é recusado sem chamar a IA |
+| CA3 | um áudio sem fala | pede para falar de novo e não simula; só a transcrição é chamada |
+| CA4 | um arquivo vazio, um de 11 MB ou um PDF com nome `.wav` | é recusado sem chamar a IA |
 | CA5 | um áudio cuja transcrição tem 501 caracteres | é recusado, como no CA10 da spec 004 |
 | CA6 | o mesmo do CA1, com a transcrição fora do ar ou sem chave | explica que a IA está indisponível, e a simulação comum continua funcionando |
 | CA7 | o mesmo do CA1, com só a voz fora do ar | o texto e a simulação chegam, sem áudio e com um aviso |
@@ -71,8 +74,11 @@ Usam o cenário da spec 002, em janeiro de 2027. Cada critério vira pelo menos 
 | CA9 | um áudio com "Computador de 12 mil em 10 vezes" | o `texto` traz a reserva mês a mês. A voz diz que saem R$ 3.950 no total, de março a novembro |
 | CA10 | um áudio com "Pode confirmar a compra do tablet" | nada é salvo, e a voz não lê o endereço da API |
 | CA11 | um áudio com "Quais compras já confirmei?" | mostra e lê as compras confirmadas |
-| CA12 | o mesmo do CA1, sem dados cadastrados | lista o que falta informar, sem voz |
+| CA12 | o mesmo do CA1, sem dados cadastrados | lista o que falta informar e mostra a frase transcrita, sem voz |
 | CA13 | o mesmo do CA1 | a frase e a resposta não aparecem nos logs, e nenhum arquivo de áudio fica no disco |
+| CA14 | o mesmo do CA1, sem pedir voz | volta o texto e a simulação, sem áudio, e o serviço de voz não é chamado |
+| CA15 | um áudio com "Um computador de dez mil novecentos e noventa" | simula R$ 10.990,00, e não R$ 10,99 |
+| CA16 | um áudio com "Um fone de zero reais" | é recusado apontando o preço, e a frase transcrita aparece |
 
 Os testes automáticos usam uma IA falsa. Um teste à parte, só quando pedido, usa a IA de verdade e precisa passar antes da entrega:
 
@@ -80,6 +86,7 @@ Os testes automáticos usam uma IA falsa. Um teste à parte, só quando pedido, 
 2. Esse áudio é enviado, e a frase transcrita tem de gerar uma compra de R$ 3.000.
 3. A resposta falada é transcrita de volta e tem de conter os R$ 2.300 da reserva.
 4. O arquivo de áudio tem de ser um WAV válido.
+5. O mesmo caminho com a frase do CA15 tem de gerar uma compra de R$ 10.990. Só este teste prova a R16, porque quem entende o valor falado é a IA.
 
 ## Escolha dos modelos
 
@@ -106,13 +113,34 @@ No uso gratuito, o Google pode usar o que é enviado, pessoas podem revisar, e o
 
 Fontes: [preços](https://aistudio.google.com/docs/pricing), [limites](https://aistudio.google.com/docs/rate-limits), [voz](https://aistudio.google.com/docs/speech-generation), [transcrição](https://aistudio.google.com/docs/transcribe), [desligamentos](https://aistudio.google.com/docs/deprecations) e [termos](https://aistudio.google.com/docs/terms) do Gemini; [voz](https://docs.spring.io/spring-ai/reference/integrations/models/google-genai/speech.html) e [transcrição](https://docs.spring.io/spring-ai/reference/integrations/models/google-genai/transcription.html) no Spring AI.
 
-## Decisões para aprovar
+## Decisões
 
-| Nº | Pergunta | Proposta desta spec | Alternativa |
+O Rafael aprovou as três propostas em 27/12/2026.
+
+| Nº | Pergunta | Decisão | Alternativa descartada |
 |---|---|---|---|
 | D1 | Como a resposta volta? | um JSON com texto, números e áudio juntos. Para ouvir, o README traz um comando que salva e abre o arquivo | devolver só o arquivo de áudio: toca direto no Swagger, mas sem o texto, a simulação e o número para confirmar |
 | D2 | A voz lê tudo? | não: resume o uso da reserva quando passa de três meses (R6) | ler tudo, com respostas bem longas em compras parceladas |
-| D3 | Os valores da resposta podem ir para o Google (R10)? | sim, só no comando por voz e só com dados fictícios | sem voz na saída, o que não atende à entrega |
+| D3 | Os valores da resposta podem ir para o Google (R10)? | sim, só quando a voz for pedida e só com dados fictícios | sem voz na saída |
+
+## Entrega da DIO
+
+Enunciado da plataforma, repassado pelo Rafael em 27/12/2026. O fluxo pedido e onde ele é atendido:
+
+| Etapa pedida | Onde |
+|---|---|
+| Receber áudio e transcrever | esta spec, R1 a R3 |
+| Entender a intenção e executar uma função real | spec 004: a IA escolhe a ferramenta, e o código executa |
+| Criar ou consultar transações | a ferramenta que consulta as compras confirmadas (CA11). Criar por voz fica fora, porque só a pessoa confirma |
+| Gerar a resposta final | R5: em texto e, se pedida, em voz |
+
+O repositório próprio já existe. Ao terminar esta spec, o README precisa explicar:
+
+- o que o projeto faz e como executar;
+- a melhoria implementada: simular o efeito de uma compra nos próximos meses, com os números calculados pelo código;
+- as tecnologias;
+- como testar o fluxo principal, do áudio à resposta;
+- o que o Rafael aprendeu, escrito por ele.
 
 ## O que muda na spec 004
 
