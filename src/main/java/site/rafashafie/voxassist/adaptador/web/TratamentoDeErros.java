@@ -11,9 +11,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import site.rafashafie.voxassist.aplicacao.CompromissoNaoEncontradoException;
 import site.rafashafie.voxassist.aplicacao.ConfirmacaoDivergenteException;
+import site.rafashafie.voxassist.aplicacao.ErroDepoisDeTranscreverException;
 import site.rafashafie.voxassist.aplicacao.IaIndisponivelException;
 import site.rafashafie.voxassist.aplicacao.SituacaoIncompletaException;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
@@ -52,6 +54,29 @@ class TratamentoDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail iaIndisponivel(IaIndisponivelException erro) {
         return problema(HttpStatus.SERVICE_UNAVAILABLE, "IA indisponível", erro.getMessage());
+    }
+
+    /** O mesmo erro do comando por texto, com a frase transcrita (spec 005, R18). */
+    @ExceptionHandler
+    ProblemDetail depoisDeTranscrever(ErroDepoisDeTranscreverException erro) {
+        ProblemDetail problema = switch (erro.getCause()) {
+            case RegraVioladaException causa -> regraViolada(causa);
+            case SituacaoIncompletaException causa -> situacaoIncompleta(causa);
+            case IaIndisponivelException causa -> iaIndisponivel(causa);
+            default -> throw erro;
+        };
+        problema.setProperty("frase", erro.frase());
+        return problema;
+    }
+
+    /** O servidor recusa antes de ler tudo, então a regra do tamanho não chega ao caso de uso. */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException erro, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String mensagem = "O áudio deve ter até 10 MB";
+        ProblemDetail problema = problema(HttpStatus.CONTENT_TOO_LARGE, "Dado recusado", mensagem);
+        problema.setProperty("erros", List.of(new ErroDeCampo("audio", mensagem)));
+        return handleExceptionInternal(erro, problema, headers, status, request);
     }
 
     @Override
