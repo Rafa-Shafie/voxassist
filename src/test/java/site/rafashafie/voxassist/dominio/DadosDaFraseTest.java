@@ -304,7 +304,8 @@ class DadosDaFraseTest {
                 unidades(2, "200", null, null, "400", "400"),
                 unidades(2, "200", null, null, "400", null),
                 unidades(2, null, null, null, "200", "400"),
-                unidades(2, null, null, null, "400", "400"))) {
+                unidades(2, null, null, null, "400", "400"),
+                unidades(2, null, 1, null, "400", "400"))) {
             assertThat(dados.oQueFalta()).isEmpty();
             assertThat(dados.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("400.00"));
             assertThat(dados.paraPedido(JANEIRO).parcelas()).isEmpty();

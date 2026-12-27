@@ -74,7 +74,10 @@ class FrasesComIaDeVerdadeTest {
     @Test
     @DisplayName("R3: parcelado sem dizer em quantas vezes não vira à vista nem ganha um número inventado")
     void parceladoSemDizerEmQuantasVezes() {
-        assertThat(simulada("Uma TV de 3 mil parcelada").oQueFalta()).containsExactly("o número de parcelas");
+        for (String frase : new String[] {"Uma TV de 3 mil parcelada", "Uma TV em parcelas de 300 reais"}) {
+            ferramentas.simuladas.clear();
+            assertThat(simulada(frase).oQueFalta()).containsExactly("o número de parcelas");
+        }
     }
 
     @Test
@@ -155,6 +158,8 @@ class FrasesComIaDeVerdadeTest {
     @DisplayName("CA28 e CA32: o total dito não é multiplicado")
     void totalDito() {
         assertThat(pedido("Duas cadeiras por 400 reais no total").preco()).isEqualTo(Dinheiro.emReais("400.00"));
+        assertThat(pedido("Duas cadeiras, 360 reais no total à vista").preco())
+                .isEqualTo(Dinheiro.emReais("360.00"));
 
         PedidoDeCompra parcelado = pedido("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada");
         assertThat(parcelado.preco()).isEqualTo(Dinheiro.emReais("400.00"));

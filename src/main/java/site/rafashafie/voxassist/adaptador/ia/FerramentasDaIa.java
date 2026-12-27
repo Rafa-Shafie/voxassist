@@ -50,7 +50,7 @@ class FerramentasDaIa {
             @ToolParam(required = false, description = "Quantas unidades.")
             Integer quantidade,
             @ToolParam(required = false, description = """
-                    Só o valor dito "no total". Se for o do preço à vista, vai em precoAVista, e não aqui.""")
+                    Só o valor dito "no total". Se for o do preço à vista, repita em precoAVista.""")
             BigDecimal totalDito) {
         comecou = true;
         resposta = ferramentas.simularCompra(new DadosDaFrase(descricao, preco, valorDaParcela, parcelas,
