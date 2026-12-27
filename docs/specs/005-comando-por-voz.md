@@ -1,6 +1,6 @@
 # Spec 005: Comando por voz
 
-- **Status:** proposta. O Rafael já respondeu às três decisões; falta aprovar o texto final
+- **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
 
 ## Objetivo
