@@ -17,6 +17,13 @@ API de orçamento que simula o efeito de uma compra nos próximos meses. Java 21
 - Dois agentes nunca alteram o mesmo arquivo ao mesmo tempo.
 - Se a tarefa for pequena demais para dividir, o orquestrador faz e diz por quê.
 
+## Como codar
+
+- **Pense antes:** diga o que está supondo. Se o pedido tiver duas leituras, mostre as duas e pergunte. Um subagente para e avisa o orquestrador.
+- **O mínimo que resolve:** nada além da spec. Sem abstração para um uso só, sem opção que ninguém pediu e sem tratar erro que não pode acontecer. Se houver um jeito mais simples, diga.
+- **Mexa só no necessário:** cada linha alterada vem do pedido. Não reformate nem melhore o código vizinho. Se achar outro problema, avise sem corrigir. Remova só o que a sua mudança deixou sem uso.
+- **Objetivo que dá para conferir:** antes de começar, diga qual teste prova que terminou. Para corrigir um erro, primeiro escreva o teste que falha.
+
 ## Arquitetura
 
 Hexagonal, conferida pelo `ArquiteturaTest`:

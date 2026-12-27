@@ -18,3 +18,5 @@ buildNumber.properties
 
 # Cópias de trabalho dos agentes do Claude Code
 .claude/worktrees/
+
+.claude/settings.local.json
