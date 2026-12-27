@@ -150,6 +150,7 @@ class DadosDaFraseTest {
             "3, 2029, -, -, 2029-03",
             "3, -, -, 1, 2028-03",
             "8, -, 1, -, 2027-08",
+            "-, -, 2, 1, 2028-07",
     })
     @DisplayName("R3 e R4: quem resolve o mês é o código")
     void resolveOMes(Integer mes, Integer ano, Integer meses, Integer anos, YearMonth esperado) {
@@ -166,6 +167,7 @@ class DadosDaFraseTest {
             "3, -2147483648, -, -",
             "3, -, -, 2147483647",
             "-, -, 2147483647, -",
+            "-, -, 1, 2147483647",
     })
     @DisplayName("R5: mês ou ano sem sentido é recusado, sem estourar a conta")
     void recusaMesInvalido(Integer mes, Integer ano, Integer meses, Integer anos) {

@@ -94,7 +94,10 @@ public record DadosDaFrase(
             if (mesesAPartirDeAgora == null) {
                 return mesAtual;
             }
-            YearMonth resultado = mesAtual.plusMonths(mesesAPartirDeAgora);
+            // Em "daqui a 1 ano e 2 meses", os dois contam.
+            long anos = anosAPartirDeAgora == null ? 0 : anosAPartirDeAgora;
+            exigirAnoValido(mesAtual.getYear() + anos);
+            YearMonth resultado = mesAtual.plusYears(anos).plusMonths(mesesAPartirDeAgora);
             exigirAnoValido(resultado.getYear());
             return resultado;
         }
