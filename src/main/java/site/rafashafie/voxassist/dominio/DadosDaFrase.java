@@ -67,15 +67,34 @@ public record DadosDaFrase(
 
     /** Com mais de uma unidade, a parcela ou o preço à vista pode ser de cada uma ou de todas (R17). */
     private boolean totalAmbiguo() {
-        if (quantidade == null || quantidade <= 1 || preco != null) {
+        if (!variasUnidades()) {
             return false;
         }
-        if (valorDeCadaUm == null) {
-            return valorDaParcela != null;
+        if (precoAVista != null && (preco == null || valorDeCadaUm != null)) {
+            return true;
         }
-        boolean parcelaNaoBate = valorDaParcela != null && parcelasValidas()
-                && !totalDasUnidades().dividirEm(parcelas).contains(emReais(valorDaParcela));
-        return precoAVista != null || parcelaNaoBate;
+        if (valorDaParcela == null || preco != null) {
+            return false;
+        }
+        return valorDeCadaUm == null || parcelasValidas() && !parcelaBateCom(totalDasUnidades());
+    }
+
+    private boolean variasUnidades() {
+        return quantidade != null && quantidade > 1;
+    }
+
+    /** Em 1.000 em 3 vezes, a primeira é 333,34 e as outras, 333,33: qualquer uma das duas bate. */
+    private boolean parcelaBateCom(Dinheiro total) {
+        Dinheiro parcela = emReais(valorDaParcela);
+        if (total.dividirEm(parcelas).contains(parcela)) {
+            return true;
+        }
+        if (!variasUnidades()) {
+            return false;
+        }
+        // A parcela também pode ser a de cada unidade (R17).
+        return total.centavos() % quantidade == 0
+                && new Dinheiro(total.centavos() / quantidade).dividirEm(parcelas).contains(parcela);
     }
 
     private boolean parcelasValidas() {
@@ -115,13 +134,11 @@ public record DadosDaFrase(
             throw new RegraVioladaException(
                     "parcelas", "O número de parcelas deve ser de 1 a " + Compra.MAXIMO_DE_PARCELAS);
         }
-        Dinheiro parcela = emReais(valorDaParcela);
         if (informado == null) {
             // O total também respeita o limite de um preço informado.
-            return emReais(parcela.vezes(parcelas).paraReais());
+            return emReais(emReais(valorDaParcela).vezes(parcelas).paraReais());
         }
-        // Em 1.000 em 3 vezes, a primeira é 333,34 e as outras, 333,33: qualquer uma das duas bate.
-        if (!informado.dividirEm(parcelas).contains(parcela)) {
+        if (!parcelaBateCom(informado)) {
             throw new RegraVioladaException(
                     "preco", "Os valores não batem: as parcelas somadas são diferentes do preço informado");
         }

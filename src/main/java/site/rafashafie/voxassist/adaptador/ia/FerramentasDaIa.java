@@ -43,8 +43,9 @@ class FerramentasDaIa {
                     em quantas vezes, informe 0.""")
             Integer parcelas,
             @ToolParam(required = false, description = """
-                    Preço à vista, só quando a pessoa deu também o preço parcelado. Se ela deu só o preço \
-                    à vista, use preco.""")
+                    Preço à vista, quando a pessoa deu também o preço parcelado. Use também para várias unidades \
+                    à vista, se ela não disse se o valor é de cada uma ou do total: em "duas cadeiras, 180 reais \
+                    à vista", é 180. Nos outros casos, use preco.""")
             BigDecimal precoAVista,
             @ToolParam(required = false, description = "Mês da compra, de 1 a 12, só se a pessoa disse qual.")
             Integer mes,

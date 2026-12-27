@@ -179,24 +179,38 @@ class DadosDaFraseTest {
             "2, 200, -, 4, -, 400.00",
             "2, -, 400, 4, 100, 400.00",
             "2, -, 400, -, -, 400.00",
+            "2, 200, -, 4, 50, 400.00",
+            "2, -, 1000, 10, 50, 1000.00",
     })
-    @DisplayName("CA21 e CA22: quem multiplica a quantidade é o código")
+    @DisplayName("CA21, CA22 e CA26: quem multiplica a quantidade é o código")
     void calculaOTotalDasUnidades(
             Integer quantidade, String cadaUm, String preco, Integer parcelas, String parcela, String total) {
         DadosDaFrase dados = unidades(quantidade, cadaUm, preco, parcelas, parcela, null);
 
         assertThat(dados.oQueFalta()).isEmpty();
         assertThat(dados.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais(total));
+        assertThat(dados.paraPedido(JANEIRO).parcelas()).isEqualTo(Optional.ofNullable(parcelas));
     }
 
     @Test
-    @DisplayName("CA23 e R17: sem saber se a parcela ou o preço à vista é de cada um ou de todos, pede o total")
+    @DisplayName("CA23, CA25 e R17: sem saber se a parcela ou o preço à vista é de cada um ou de todos, pede o total")
     void pedeOTotalSeForAmbiguo() {
         assertThat(unidades(2, null, null, 10, "50", null).oQueFalta()).containsExactly("o valor total");
-        assertThat(unidades(2, "200", null, 4, "50", null).oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, "200", null, 4, "70", null).oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, null, null, null, null, "180").oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, "200", "400", 4, null, "180").oQueFalta()).containsExactly("o valor total");
         assertThat(unidades(2, "200", null, 4, null, "180").oQueFalta()).containsExactly("o valor total");
         assertThat(unidades(2, "200", null, null, null, "180").oQueFalta())
                 .containsExactly("o número de parcelas", "o valor total");
+    }
+
+    @Test
+    @DisplayName("R17: com o total dito, o preço à vista é o de todas as unidades")
+    void comOTotalOPrecoAVistaEDeTodas() {
+        DadosDaFrase dados = unidades(2, null, "400", 4, null, "360");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        assertThat(dados.paraPedido(JANEIRO).precoAVista()).contains(Dinheiro.emReais("360.00"));
     }
 
     @Test
@@ -214,6 +228,8 @@ class DadosDaFraseTest {
         recusa(() -> unidades(2, "10.999", null, null, null, null).paraPedido(JANEIRO), "preco");
         recusa(() -> unidades(2, "0", null, null, null, null).paraPedido(JANEIRO).paraCompra(), "preco");
         recusa(() -> unidades(2, "200", "500", null, null, null).paraPedido(JANEIRO), "preco");
+        recusa(() -> unidades(2, null, "1000", 10, "70", null).paraPedido(JANEIRO), "preco");
+        recusa(() -> unidades(Integer.MAX_VALUE, null, "1000", 10, "999999999999", null).paraPedido(JANEIRO), "preco");
     }
 
     @ParameterizedTest

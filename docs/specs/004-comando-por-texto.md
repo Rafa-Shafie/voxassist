@@ -2,7 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
-- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA24
+- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA26
 
 ## Objetivo
 
@@ -28,7 +28,7 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 
 - **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular. Número que faz parte do nome do produto, como o 17 de "iPhone 17", não é preço.
 - **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total. Se a pessoa disser também o preço, ele precisa bater com as parcelas: o valor dito tem de ser o de uma das parcelas da divisão, em que a primeira é a maior (spec 002, R7). Vale o preço dito. Se não bater, o pedido é recusado.
-- **R17.** Em "duas cadeiras de 200 reais cada", a IA informa a quantidade, 2, e o valor de cada uma, 200, e o código calcula o total. Se a quantidade não foi dita, o código pergunta. Com mais de uma unidade, o valor da parcela ou o preço à vista pode ser de cada uma ou de todas: se não der para saber, o código pede o valor total, sem simular.
+- **R17.** Em "duas cadeiras de 200 reais cada", a IA informa a quantidade, 2, e o valor de cada uma, 200, e o código calcula o total. Se a quantidade não foi dita, o código pergunta. Com mais de uma unidade, o valor da parcela ou o preço à vista pode ser de cada uma ou de todas: se não der para saber, o código pede o valor total, sem simular. Quando o total é conhecido, a parcela pode bater com ele das duas formas, e o código simula o total.
 - **R3.** Sem forma de pagamento, a compra é à vista. Sem mês, vale o mês atual.
 - **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
@@ -80,8 +80,10 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA22 | "Duas cadeiras de 200 reais cada, em 4 vezes de 100" | simula R$ 400 em 4 vezes, porque as parcelas batem com o total |
 | CA23 | "Duas cadeiras em 10 vezes de 50 reais" | pede o valor total e não simula |
 | CA24 | "Um tablet de 3 mil em março de 2040" | é recusado, e a mensagem aponta o mês (spec 002, R26) |
+| CA25 | "Duas cadeiras, 180 reais à vista" | pede o valor total e não simula |
+| CA26 | "Duas cadeiras em 10 vezes de 50 reais, 1.000 no total" | simula R$ 1.000 em 10 vezes: os 50 são de cada cadeira |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13 e CA16 a CA23 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13, CA16 a CA23, CA25 e CA26 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
 
 ## Escolha do provedor
 

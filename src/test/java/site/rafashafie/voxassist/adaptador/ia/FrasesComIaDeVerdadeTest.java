@@ -63,7 +63,10 @@ class FrasesComIaDeVerdadeTest {
 
         assertThat(dados.parcelas()).isEqualTo(12);
         assertThat(dados.valorDaParcela()).isEqualByComparingTo("300");
-        assertThat(dados).extracting(DadosDaFrase::preco, DadosDaFrase::precoAVista).containsOnlyNulls();
+        assertThat(dados)
+                .extracting(DadosDaFrase::preco, DadosDaFrase::precoAVista, DadosDaFrase::valorDeCadaUm)
+                .containsOnlyNulls();
+        assertThat(dados.oQueFalta()).isEmpty();
         semData(dados);
     }
 
@@ -82,24 +85,41 @@ class FrasesComIaDeVerdadeTest {
     @Test
     @DisplayName("CA21 e CA22: a IA informa a quantidade e o valor de cada um, sem multiplicar")
     void quantidade() {
-        for (String frase : new String[] {
-            "Duas cadeiras de 200 reais cada", "Duas cadeiras de 200 reais cada, em 4 vezes de 100"}) {
-            DadosDaFrase dados = simulada(frase);
+        DadosDaFrase aVista = simulada("Duas cadeiras de 200 reais cada");
+        ferramentas.simuladas.clear();
+        DadosDaFrase parcelada = simulada("Duas cadeiras de 200 reais cada, em 4 vezes de 100");
 
+        for (DadosDaFrase dados : new DadosDaFrase[] {aVista, parcelada}) {
             assertThat(dados.descricao()).containsPattern("(?i)(duas|2).*cadeira");
             assertThat(dados.quantidade()).isEqualTo(2);
             assertThat(dados.valorDeCadaUm()).isEqualByComparingTo("200");
             assertThat(dados.preco()).isNull();
             assertThat(dados.oQueFalta()).isEmpty();
             semData(dados);
-            ferramentas.simuladas.clear();
         }
+        semParcelas(aVista);
+        assertThat(parcelada.parcelas()).isEqualTo(4);
+        assertThat(parcelada.valorDaParcela()).isEqualByComparingTo("100");
+        assertThat(parcelada.precoAVista()).isNull();
     }
 
     @Test
-    @DisplayName("CA23: quantidade com valor de parcela e sem total")
+    @DisplayName("CA23 e CA25: quantidade com um valor que pode ser de cada unidade")
     void quantidadeAmbigua() {
         assertThat(simulada("Duas cadeiras em 10 vezes de 50 reais").oQueFalta()).containsExactly("o valor total");
+        ferramentas.simuladas.clear();
+        assertThat(simulada("Duas cadeiras, 180 reais à vista").oQueFalta()).containsExactly("o valor total");
+    }
+
+    @Test
+    @DisplayName("CA26: quantidade, parcela de cada unidade e total")
+    void quantidadeComTotal() {
+        DadosDaFrase dados = simulada("Duas cadeiras em 10 vezes de 50 reais, 1.000 no total");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        assertThat(dados.preco()).isEqualByComparingTo("1000");
+        assertThat(dados.parcelas()).isEqualTo(10);
+        semData(dados);
     }
 
     @Test
@@ -216,7 +236,8 @@ class FrasesComIaDeVerdadeTest {
 
     private static void semNenhumPreco(DadosDaFrase dados) {
         assertThat(dados)
-                .extracting(DadosDaFrase::preco, DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista)
+                .extracting(DadosDaFrase::preco, DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista,
+                        DadosDaFrase::valorDeCadaUm)
                 .containsOnlyNulls();
     }
 
