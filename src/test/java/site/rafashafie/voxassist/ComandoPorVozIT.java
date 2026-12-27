@@ -239,11 +239,12 @@ class ComandoPorVozIT {
     }
 
     @Test
-    @DisplayName("CA4: pelo servidor de verdade, 10 MB passam; um byte a mais ou 11 MB, não, e a pessoa recebe o motivo")
+    @DisplayName("CA4 e R12: pelo servidor de verdade, 10 MB passam sem ir para o disco; um byte a mais ou 11 MB, não, e a pessoa recebe o motivo")
     void limiteDeTamanho() {
         transcricao.frase = "";
         assertThat(enviarPeloServidor(audioDe(10 * MEGA)).getStatusCode().value()).isEqualTo(200);
         assertThat(transcricao.recebidos).singleElement().satisfies(audio -> assertThat(audio).hasSize(10 * MEGA));
+        assertThat(transcricao.arquivosNoDisco).isEmpty();
 
         for (int tamanho : new int[] {10 * MEGA + 1, 11 * MEGA}) {
             ResponseEntity<String> recusa = enviarPeloServidor(audioDe(tamanho));

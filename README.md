@@ -2,7 +2,7 @@
 
 API de orçamento por voz que responde: **"o que acontece com o meu dinheiro se eu comprar isto?"**
 
-Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA só entende o pedido; quem calcula e responde é o código.
+Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA só entende o pedido e, se você quiser, lê a resposta em voz alta.
 
 Já dá para cadastrar os dados, simular e confirmar compras pela API, e simular ou consultar compras escrevendo ou falando uma frase comum. A resposta pode vir também em voz.
 
