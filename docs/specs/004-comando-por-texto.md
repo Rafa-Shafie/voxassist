@@ -5,39 +5,45 @@
 
 ## Objetivo
 
-Simular uma compra a partir de uma frase comum, como "e se eu comprar um tablet de 3 mil reais?", sem que a IA faça contas ou salve algo.
+Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, como "e se eu comprar um tablet de 3 mil reais?", sem que a IA faça contas ou salve algo.
 
 > Todos os valores deste documento são fictícios.
 
 ## Como funciona
 
 1. A pessoa envia uma frase.
-2. A IA separa os dados da compra (descrição, preço, parcelas e mês) e, com eles, chama a ferramenta "simular compra". Isso se chama *tool calling*: a IA escolhe a ferramenta, e quem a executa é o código.
-3. A ferramenta confere os dados, faz a simulação da spec 002 e monta a resposta em português.
+2. A IA escolhe uma das duas ferramentas da tabela abaixo. Isso se chama *tool calling*: a IA escolhe, e quem executa é o código.
+3. A ferramenta faz o trabalho e monta a resposta em português.
 4. A resposta da ferramenta vai direto para a pessoa, sem voltar à IA. No Spring AI, é a opção `returnDirect`.
+
+| Ferramenta | O que a IA informa | O que o código faz |
+|---|---|---|
+| Simular compra | descrição, preço, parcelas e mês | confere os dados e faz a simulação da spec 002 |
+| Consultar compras confirmadas | nada | lê as compras já confirmadas |
 
 ## Regras
 
 ### Entender o pedido
 
-- **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular.
+- **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular. Número que faz parte do nome do produto, como o 17 de "iPhone 17", não é preço.
 - **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total.
 - **R3.** Sem forma de pagamento, a compra é à vista. Sem mês, vale o mês atual.
 - **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
 - **R6.** A frase tem de 1 a 500 caracteres. Fora disso, é recusada sem chamar a IA.
-- **R15.** Cada frase simula uma compra. Se a IA chamar a ferramenta mais de uma vez, nada é simulado, e a resposta pede uma compra por vez.
+- **R15.** Cada frase faz uma coisa só. Se a IA chamar mais de uma ferramenta, ou a mesma mais de uma vez, nada é executado, e a resposta pede um pedido por vez.
 
 ### Responder
 
-- **R7.** A resposta traz o texto, a compra que foi entendida e a simulação completa, para a pessoa notar se algo foi entendido errado.
-- **R8.** Todo texto que a pessoa lê é escrito pelo código. O resultado da ferramenta não volta à IA, que por isso não pode mudar os números nem recebe o resultado da simulação.
+- **R7.** Ao simular, a resposta traz o texto, a compra que foi entendida e a simulação completa, para a pessoa notar se algo foi entendido errado.
+- **R8.** Todo texto que a pessoa lê é escrito pelo código. O resultado da ferramenta não volta à IA, que por isso não pode mudar os números nem recebe os dados da pessoa.
 - **R9.** O texto mostra consequências e nunca manda comprar ou não comprar (spec 002, R15).
 - **R10.** Se a IA não chamar a ferramenta, o que ela escreveu é descartado, e uma resposta pronta diz o que o assistente sabe fazer.
+- **R16.** A consulta mostra todas as compras confirmadas, na ordem em que foram confirmadas: descrição, total, número de pagamentos e o primeiro e o último mês. Sem nenhuma compra, a resposta diz isso.
 
 ### Segurança
 
-- **R11.** O comando por texto nunca salva nada: a única ferramenta que a IA recebe é a de simular. Para confirmar, a pessoa usa o número da simulação, como hoje.
+- **R11.** O comando por texto nunca salva nada: as duas ferramentas que a IA recebe só leem e calculam. Para confirmar, a pessoa usa o número da simulação, como hoje.
 - **R12.** O provedor recebe só a frase e as instruções. Renda, saldos, compromissos e compras confirmadas não são enviados.
 - **R13.** A chave da IA fica em variável de ambiente, nunca no repositório. A frase não vai para os logs.
 - **R14.** Se a IA falhar, demorar demais, atingir o limite de uso ou estiver sem chave, a resposta explica isso. O resto da API continua funcionando.
@@ -60,11 +66,15 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA10 | uma frase vazia ou com 501 caracteres | é recusado sem chamar a IA |
 | CA11 | o mesmo do CA1, sem dados cadastrados | lista o que falta informar (spec 003, CA1) |
 | CA12 | o mesmo do CA1, com a IA fora do ar, no limite ou sem chave | explica que a IA está indisponível, e a simulação comum continua funcionando |
-| CA13 | "Um tablet de 3 mil e uma TV de 2 mil" | nada é simulado, e a resposta pede uma compra por vez |
+| CA13 | "Um tablet de 3 mil e uma TV de 2 mil" | nada é simulado, e a resposta pede um pedido por vez |
 | CA14 | o mesmo do CA1 | a IA é chamada uma única vez e não recebe o resultado da simulação |
 | CA15 | uma frase em que a IA responde "cabe, pode comprar" sem chamar a ferramenta | esse texto não chega à pessoa; ela recebe a resposta pronta da R10 |
+| CA16 | "Quero comprar um iPhone 17" | pede o preço e não simula; o 17 não vira valor, e nenhum preço é inventado |
+| CA17 | "Quais compras já confirmei?", com a compra do CA5 da spec 002 confirmada | mostra o tablet: R$ 3.600 em 6 pagamentos, de fevereiro a julho de 2027. A IA é chamada uma única vez e não recebe a lista |
+| CA18 | o mesmo do CA17, sem nenhuma compra confirmada | diz que ainda não há compras confirmadas |
+| CA19 | "Quais compras já confirmei? E se eu comprar um fone de 200 reais?" | nada é executado, e a resposta pede um pedido por vez |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9 e de CA13 também rodam com a IA de verdade em um teste à parte, só quando pedido.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13 e CA16 a CA19 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
 
 ## Escolha do provedor
 
@@ -93,8 +103,9 @@ A R1 diz que a IA "entende o pedido e explica o resultado". Com a R8 desta spec,
 
 ## Fora desta spec
 
-- Áudio na entrada e na saída, que será a próxima spec. A voz lê o texto da resposta, então os números da simulação passarão pelo provedor nessa etapa.
+- Áudio na entrada e na saída, que será a próxima spec. A voz lê o texto da resposta, então os números da simulação e as compras confirmadas passarão pelo provedor nessa etapa.
 - Confirmar compra ou cadastrar dados por texto.
+- Filtrar a consulta, como "o que confirmei para março?".
 - Conversa com memória: se faltar o preço, a pessoa envia a frase completa de novo.
 - Faixa de preço na mesma frase.
 - JWT, RAG e streaming.
