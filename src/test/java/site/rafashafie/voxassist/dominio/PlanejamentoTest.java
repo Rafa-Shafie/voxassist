@@ -180,6 +180,33 @@ class PlanejamentoTest {
     }
 
     @Test
+    @DisplayName("CA23: com janeiro já apertado, diz quando a compra não tira mais nada da reserva")
+    void primeiroMesQuandoJaHaviaMesApertado() {
+        Planejamento apertado = planejamento.confirmando(aVista("1000.00", JANEIRO));
+
+        assertThat(apertado.simular(aVista("3000.00", JANEIRO)).primeiroMesSemReserva())
+                .contains(YearMonth.of(2027, 6));
+        assertThat(apertado.simular(aVista("100.00", MARCO)).primeiroMesSemReserva()).contains(MARCO);
+    }
+
+    @Test
+    @DisplayName("CA24: não indica um mês que gastaria o dinheiro de um aperto que ainda vem")
+    void primeiroMesConsideraApertoFuturo() {
+        Planejamento apertado = planejamento.confirmando(aVista("5000.00", YearMonth.of(2027, 4)));
+
+        assertThat(apertado.simular(aVista("700.00", JANEIRO)).primeiroMesSemReserva())
+                .contains(YearMonth.of(2027, 5));
+    }
+
+    @Test
+    @DisplayName("R11: com a reserva já esgotada, aumentar o que falta também conta")
+    void primeiroMesQuandoAReservaJaAcabou() {
+        Planejamento semReserva = planejamento.confirmando(aVista("10000.00", JANEIRO));
+
+        assertThat(semReserva.simular(aVista("700.00", JANEIRO)).primeiroMesSemReserva()).contains(FEVEREIRO);
+    }
+
+    @Test
     @DisplayName("CA13: recusa preço zero, negativo e compra em mês que já passou")
     void recusaCompraInvalida() {
         assertThatThrownBy(() -> aVista("0.00", JANEIRO)).hasMessageContaining("preço");

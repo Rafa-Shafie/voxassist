@@ -2,6 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 26/12/2026
 - **Data:** 26/12/2026
+- **Revisão:** R11 alterada em 27/12/2026, com os critérios CA23 e CA24
 
 ## Objetivo
 
@@ -62,7 +63,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 | Não cabe | Nem a reserva cobre algum mês. |
 
 - **R10.** Ao usar a reserva, a resposta diz em quais meses, quanto sai em cada um e quanto resta.
-- **R11.** Se não couber só com o saldo livre, a resposta diz o primeiro mês em que a compra à vista caberia sem a reserva, procurando até 24 meses à frente.
+- **R11.** Se não couber só com o saldo livre, a resposta diz o primeiro mês em que a compra à vista não tiraria da reserva nada além do que já sairia sem ela, procurando até 24 meses à frente.
 - **R12.** Se algum mês já ficaria sem saldo livre mesmo sem a compra, a resposta avisa.
 - **R13.** Com faixa de preço, o menor e o maior valor são simulados.
 - **R14.** Com preço à vista e parcelado, a resposta mostra a diferença em reais e em percentual.
@@ -112,6 +113,8 @@ Cada critério vira pelo menos um teste.
 | CA20 | R$ 12.000 em 24 vezes, comprando em janeiro | cabe, com parcelas de R$ 500, sem ponto de atenção |
 | CA21 | e confirma duas simulações iguais, cada uma com seu número | existem duas compras confirmadas |
 | CA22 | e confirma com o número de uma compra já confirmada, mas outro preço | é recusado, e a compra original não muda |
+| CA23 | R$ 3.000 à vista em janeiro, com outra compra de R$ 1.000 já confirmada para janeiro | sem tirar mais nada da reserva, caberia em junho |
+| CA24 | R$ 700 à vista em janeiro, com outra compra de R$ 5.000 já confirmada para abril | sem tirar mais nada da reserva, caberia em maio: antes disso, usaria o dinheiro separado para abril |
 
 Para mudanças de valor e renda eventual:
 

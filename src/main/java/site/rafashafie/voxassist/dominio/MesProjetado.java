@@ -30,6 +30,13 @@ public record MesProjetado(YearMonth mes, Saldos saldos, Dinheiro saiuDaReserva,
         return meses.stream().map(MesProjetado::saiuDaReserva).reduce(Dinheiro.ZERO, Dinheiro::mais);
     }
 
+    /** Inclui o que faltou: com a reserva esgotada, gastar mais só aumenta a falta. */
+    static Dinheiro totalAlemDoSaldoLivre(List<MesProjetado> meses) {
+        return meses.stream()
+                .map(mes -> mes.saiuDaReserva().mais(mes.faltou()))
+                .reduce(Dinheiro.ZERO, Dinheiro::mais);
+    }
+
     public boolean usouReserva() {
         return saiuDaReserva.ehPositivo();
     }

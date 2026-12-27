@@ -84,11 +84,18 @@ public record Planejamento(
         return corte;
     }
 
+    /**
+     * O primeiro mês em que a compra à vista não tira da reserva nada além do que já sairia sem ela (R11).
+     * A projeção inteira é comparada, porque a compra pode gastar o dinheiro de um aperto que ainda vem.
+     */
     private Optional<YearMonth> primeiroMesSemReserva(Compra compra) {
         YearMonth limite = mesAtual.plusMonths(MESES_DE_BUSCA);
         for (YearMonth mes = compra.primeiroPagamento(); !mes.isAfter(limite); mes = mes.plusMonths(1)) {
             List<Compra> compras = comprasMais(Compra.aVista(compra.descricao(), compra.total(), mes));
-            if (Resultado.de(projetar(compras, fimDaProjecao(mes, compras))) == Resultado.CABE) {
+            YearMonth fim = fimDaProjecao(mes, compras);
+            Dinheiro semACompra = MesProjetado.totalAlemDoSaldoLivre(projetar(comprasConfirmadas, fim));
+            Dinheiro comACompra = MesProjetado.totalAlemDoSaldoLivre(projetar(compras, fim));
+            if (comACompra.equals(semACompra)) {
                 return Optional.of(mes);
             }
         }

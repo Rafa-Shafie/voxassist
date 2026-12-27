@@ -8,7 +8,7 @@ import java.util.Optional;
  * O efeito de uma compra nos próximos meses.
  *
  * @param mesesApertadosSemACompra meses em que o saldo livre já não bastaria, mesmo sem comprar (R12)
- * @param primeiroMesSemReserva    quando a compra à vista caberia só com o saldo livre (R11)
+ * @param primeiroMesSemReserva    quando a compra à vista não tiraria da reserva nada além do que já sairia sem ela (R11)
  * @param dependeDeAportesFuturos  usa mais do que a reserva de hoje; pede atenção, não proíbe (R22)
  * @param corteMensalNecessario    quanto cortar por mês, até a última parcela, para não usar a reserva (R23)
  */
