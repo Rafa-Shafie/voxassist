@@ -12,6 +12,7 @@ import java.util.List;
 public record Dinheiro(long centavos) {
 
     private static final int CASAS_DECIMAIS = 2;
+    private static final int DIGITOS_INTEIROS = 12;
 
     public static final Dinheiro ZERO = new Dinheiro(0);
 
@@ -19,10 +20,15 @@ public record Dinheiro(long centavos) {
         return emReais(new BigDecimal(valor));
     }
 
-    /** Recusa mais de duas casas decimais em vez de arredondar (spec 002, R19). */
+    /** Recusa mais de duas casas decimais em vez de arredondar (spec 002, R19) e mais de 12 dígitos inteiros. */
     public static Dinheiro emReais(BigDecimal reais) {
         if (reais.scale() > CASAS_DECIMAIS) {
             throw new RegraVioladaException("valor", "O valor deve ter no máximo duas casas decimais: " + reais);
+        }
+        // Em long, porque um número como 1E+2147483647 estouraria o int.
+        if ((long) reais.precision() - reais.scale() > DIGITOS_INTEIROS) {
+            throw new RegraVioladaException(
+                    "valor", "O valor deve ter no máximo " + DIGITOS_INTEIROS + " dígitos antes da vírgula");
         }
         return new Dinheiro(reais.movePointRight(CASAS_DECIMAIS).longValueExact());
     }
@@ -33,6 +39,10 @@ public record Dinheiro(long centavos) {
 
     public Dinheiro menos(Dinheiro outro) {
         return new Dinheiro(Math.subtractExact(centavos, outro.centavos));
+    }
+
+    public Dinheiro vezes(int quantidade) {
+        return new Dinheiro(Math.multiplyExact(centavos, quantidade));
     }
 
     /** Ex.: 20 por cento de R$ 3.000,00 são R$ 600,00. Meio centavo arredonda para cima. */

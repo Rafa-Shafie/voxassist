@@ -44,6 +44,29 @@ class DinheiroTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1000000000000", "-1000000000000", "1E+30", "1E+2147483647"})
+    @DisplayName("Spec 004, R5: recusa mais de 12 dígitos inteiros, sem estourar a conta")
+    void recusaValorGrandeDemais(String valor) {
+        assertThatThrownBy(() -> Dinheiro.emReais(valor))
+                .isInstanceOfSatisfying(RegraVioladaException.class,
+                        erro -> assertThat(erro.campo()).isEqualTo("valor"))
+                .hasMessageContaining("12 dígitos");
+    }
+
+    @Test
+    @DisplayName("Spec 004, R5: aceita 12 dígitos inteiros e escala negativa, como 1E+3")
+    void aceitaOsLimites() {
+        assertThat(Dinheiro.emReais("999999999999.99").centavos()).isEqualTo(99_999_999_999_999L);
+        assertThat(Dinheiro.emReais("1E+3")).isEqualTo(Dinheiro.emReais("1000.00"));
+    }
+
+    @Test
+    @DisplayName("Spec 004, CA3: 12 vezes R$ 300 são R$ 3.600")
+    void multiplica() {
+        assertThat(Dinheiro.emReais("300.00").vezes(12)).isEqualTo(Dinheiro.emReais("3600.00"));
+    }
+
     @Test
     @DisplayName("Soma e subtrai, inclusive abaixo de zero")
     void somaESubtrai() {

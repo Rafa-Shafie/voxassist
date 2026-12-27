@@ -1,0 +1,198 @@
+package site.rafashafie.voxassist.aplicacao;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.YearMonth;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import site.rafashafie.voxassist.dominio.Compra;
+import site.rafashafie.voxassist.dominio.Dinheiro;
+import site.rafashafie.voxassist.dominio.RegraVioladaException;
+
+/** O que o código faz com o que a IA separou da frase (spec 004). Valores fictícios. */
+class DadosDaFraseTest {
+
+    private static final YearMonth JANEIRO = YearMonth.of(2027, 1);
+    private static final YearMonth MAIO = YearMonth.of(2027, 5);
+
+    @Test
+    @DisplayName("CA3: 12 vezes de R$ 300 viram R$ 3.600, calculados pelo código")
+    void calculaOTotalDasParcelas() {
+        DadosDaFrase dados = frase("TV", null, "300", 12);
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        PedidoDeCompra pedido = dados.paraPedido(JANEIRO);
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("3600.00"));
+        assertThat(pedido.parcelas()).contains(12);
+        assertThat(pedido.mes()).isEqualTo(JANEIRO);
+    }
+
+    @Test
+    @DisplayName("CA4: um relógio de R$ 1.200 em março é março de 2027, à vista")
+    void marcoEODesteAno() {
+        DadosDaFrase dados = quando(3, null, null, null);
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        PedidoDeCompra pedido = dados.paraPedido(JANEIRO);
+        assertThat(pedido.mes()).isEqualTo(YearMonth.of(2027, 3));
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("1200.00"));
+        assertThat(pedido.parcelas()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA5: bicicleta sem preço pede o preço")
+    void pedeOPreco() {
+        assertThat(frase("Bicicleta", null, null, null).oQueFalta()).containsExactly("o preço");
+    }
+
+    @Test
+    @DisplayName("CA16: iPhone 17 sem preço pede o preço, e o 17 não vira valor")
+    void numeroDoNomeNaoEPreco() {
+        DadosDaFrase dados = frase("iPhone 17", null, null, null);
+
+        assertThat(dados.oQueFalta()).containsExactly("o preço");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0", "-5"})
+    @DisplayName("CA9: um fone de zero reais é recusado, e o erro aponta o preço")
+    void recusaPrecoZero(String preco) {
+        DadosDaFrase dados = frase("Fone", preco, null, null);
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        recusa(() -> dados.paraPedido(JANEIRO).paraDominio(), "preco");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10.999", "1E+30", "1000000000000"})
+    @DisplayName("CA9 e R5: preço com casas demais ou grande demais aponta o preço")
+    void recusaPrecoForaDosLimites(String preco) {
+        recusa(() -> frase("Fone", preco, null, null).paraPedido(JANEIRO), "preco");
+        recusa(() -> frase("Fone", null, preco, 2).paraPedido(JANEIRO), "preco");
+    }
+
+    @Test
+    @DisplayName("R5: o total das parcelas tem o mesmo limite de um preço")
+    void recusaTotalGrandeDemais() {
+        recusa(() -> frase("Casa", null, "999999999999", 2).paraPedido(JANEIRO), "preco");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0", "-1", "421", "2147483647"})
+    @DisplayName("R5: parcelas fora de 1 a 420 são recusadas antes da multiplicação")
+    void recusaParcelasForaDosLimites(int parcelas) {
+        recusa(() -> frase("TV", null, "999999999999", parcelas).paraPedido(JANEIRO), "parcelas");
+    }
+
+    @Test
+    @DisplayName("Diz tudo o que falta, na ordem: preço, parcelas e mês")
+    void dizTudoOQueFalta() {
+        DadosDaFrase dados = new DadosDaFrase("TV", null, null, 3, new BigDecimal("900"), null, 2028, null, null);
+        DadosDaFrase semParcelas =
+                new DadosDaFrase("TV", null, new BigDecimal("300"), null, null, null, null, null, 1);
+
+        assertThat(dados.oQueFalta()).containsExactly("o preço", "o mês");
+        assertThat(semParcelas.oQueFalta()).containsExactly("o número de parcelas", "o mês");
+    }
+
+    @Test
+    @DisplayName("Só o preço à vista, sem parcelas, é o próprio preço")
+    void precoAVistaSozinhoEOPreco() {
+        DadosDaFrase dados = comPrecoAVista(null, null, "900");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        PedidoDeCompra pedido = dados.paraPedido(JANEIRO);
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("900.00"));
+        assertThat(pedido.precoAVista()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("O preço à vista segue no pedido só quando há parcelas e outro preço")
+    void precoAVistaParaComparar() {
+        assertThat(comPrecoAVista("12000", 10, "10990").paraPedido(JANEIRO).precoAVista())
+                .contains(Dinheiro.emReais("10990.00"));
+        assertThat(comPrecoAVista("12000", null, "10990").paraPedido(JANEIRO).precoAVista()).isEmpty();
+        recusa(() -> comPrecoAVista("12000", 10, "0").paraPedido(JANEIRO), "preco");
+    }
+
+    @Test
+    @DisplayName("Uma parcela informada continua sendo compra parcelada, como no pedido comum")
+    void umaParcelaEParcelada() {
+        Compra compra = frase("TV", "300", null, 1).paraPedido(JANEIRO).paraDominio();
+
+        assertThat(compra.primeiroPagamento()).isEqualTo(YearMonth.of(2027, 2));
+    }
+
+    @Test
+    @DisplayName("R2: se o preço e as parcelas não batem, nenhum dos dois é escolhido")
+    void recusaValoresQueNaoBatem() {
+        assertThat(frase("TV", "3600.00", "300", 12).paraPedido(JANEIRO).preco())
+                .isEqualTo(Dinheiro.emReais("3600.00"));
+        assertThatThrownBy(() -> frase("TV", "4000", "300", 12).paraPedido(JANEIRO))
+                .hasMessageContaining("não batem")
+                .isInstanceOfSatisfying(RegraVioladaException.class,
+                        erro -> assertThat(erro.campo()).isEqualTo("preco"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            "-, -, -, -, 2027-05",
+            "-, -, 0, -, 2027-05",
+            "-, -, 1, -, 2027-06",
+            "5, -, -, -, 2027-05",
+            "12, -, -, -, 2027-12",
+            "3, -, -, -, 2028-03",
+            "3, 2029, -, -, 2029-03",
+            "3, -, -, 1, 2028-03",
+            "8, -, 1, -, 2027-08",
+    })
+    @DisplayName("R3 e R4: quem resolve o mês é o código")
+    void resolveOMes(Integer mes, Integer ano, Integer meses, Integer anos, YearMonth esperado) {
+        assertThat(quando(mes, ano, meses, anos).paraPedido(MAIO).mes()).isEqualTo(esperado);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            "0, -, -, -",
+            "13, -, -, -",
+            "-, -, -1, -",
+            "3, -, -, -1",
+            "3, 10000, -, -",
+            "3, -2147483648, -, -",
+            "3, -, -, 2147483647",
+            "-, -, 2147483647, -",
+    })
+    @DisplayName("R5: mês ou ano sem sentido é recusado, sem estourar a conta")
+    void recusaMesInvalido(Integer mes, Integer ano, Integer meses, Integer anos) {
+        recusa(() -> quando(mes, ano, meses, anos).paraPedido(MAIO), "mes");
+    }
+
+    private static void recusa(Runnable acao, String campo) {
+        assertThatThrownBy(acao::run)
+                .isInstanceOfSatisfying(RegraVioladaException.class,
+                        erro -> assertThat(erro.campo()).isEqualTo(campo));
+    }
+
+    private static DadosDaFrase frase(String descricao, String preco, String valorDaParcela, Integer parcelas) {
+        return new DadosDaFrase(
+                descricao, numero(preco), numero(valorDaParcela), parcelas, null, null, null, null, null);
+    }
+
+    private static DadosDaFrase comPrecoAVista(String preco, Integer parcelas, String precoAVista) {
+        return new DadosDaFrase(
+                "Computador", numero(preco), null, parcelas, numero(precoAVista), null, null, null, null);
+    }
+
+    private static DadosDaFrase quando(Integer mes, Integer ano, Integer meses, Integer anos) {
+        return new DadosDaFrase("Relógio", numero("1200"), null, null, null, mes, ano, meses, anos);
+    }
+
+    private static BigDecimal numero(String valor) {
+        return Optional.ofNullable(valor).map(BigDecimal::new).orElse(null);
+    }
+}

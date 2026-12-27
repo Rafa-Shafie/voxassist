@@ -2,7 +2,12 @@ package site.rafashafie.voxassist.aplicacao;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import site.rafashafie.voxassist.dominio.Compra;
+import site.rafashafie.voxassist.dominio.Dinheiro;
+import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /**
  * O que a IA separou da frase, sem fazer contas. Nulo quer dizer que a pessoa não disse (spec 004, R1 e R2).
@@ -28,11 +33,99 @@ public record DadosDaFrase(
 
     /** O que perguntar antes de simular, como "o preço". Vazio se já dá para simular. */
     public List<String> oQueFalta() {
-        throw new UnsupportedOperationException("a construir");
+        List<String> falta = new ArrayList<>();
+        // Sem parcelas, o preço à vista é o próprio preço.
+        boolean soPrecoAVista = precoAVista != null && parcelas == null;
+        if (preco == null && valorDaParcela == null && !soPrecoAVista) {
+            falta.add("o preço");
+        }
+        if (valorDaParcela != null && parcelas == null) {
+            falta.add("o número de parcelas");
+        }
+        if ((ano != null || anosAPartirDeAgora != null) && mes == null && mesesAPartirDeAgora == null) {
+            falta.add("o mês");
+        }
+        return List.copyOf(falta);
     }
 
     /** Só deve ser chamado se não faltar nada. */
     public PedidoDeCompra paraPedido(YearMonth mesAtual) {
-        throw new UnsupportedOperationException("a construir");
+        Dinheiro total = total();
+        Optional<Dinheiro> aVista = Optional.empty();
+        if (total == null) {
+            total = emReais(precoAVista);
+        } else if (parcelas != null && precoAVista != null) {
+            aVista = Optional.of(emReais(precoAVista));
+            if (!aVista.get().ehPositivo()) {
+                throw new RegraVioladaException("preco", "O preço à vista deve ser maior que zero");
+            }
+        }
+        return new PedidoDeCompra(descricao, total, mesDaCompra(mesAtual), Optional.ofNullable(parcelas), aVista);
+    }
+
+    /** O preço dito ou a conta das parcelas (R2). Nulo se só há o preço à vista. */
+    private Dinheiro total() {
+        Dinheiro informado = preco == null ? null : emReais(preco);
+        if (valorDaParcela == null) {
+            return informado;
+        }
+        if (parcelas < 1 || parcelas > Compra.MAXIMO_DE_PARCELAS) {
+            throw new RegraVioladaException(
+                    "parcelas", "O número de parcelas deve ser de 1 a " + Compra.MAXIMO_DE_PARCELAS);
+        }
+        // O total também respeita o limite de um preço informado.
+        Dinheiro calculado = emReais(emReais(valorDaParcela).vezes(parcelas).paraReais());
+        if (informado != null && !informado.equals(calculado)) {
+            throw new RegraVioladaException(
+                    "preco", "Os valores não batem: as parcelas somadas são diferentes do preço informado");
+        }
+        return calculado;
+    }
+
+    /** Resolve a data a partir do que a pessoa disse (R3 e R4). */
+    private YearMonth mesDaCompra(YearMonth mesAtual) {
+        if (mes != null && (mes < 1 || mes > 12)) {
+            throw new RegraVioladaException("mes", "O mês deve ser de 1 a 12");
+        }
+        if (negativo(mesesAPartirDeAgora) || negativo(anosAPartirDeAgora)) {
+            throw new RegraVioladaException("mes", "A compra não pode ser em um mês que já passou");
+        }
+        if (mes == null) {
+            if (mesesAPartirDeAgora == null) {
+                return mesAtual;
+            }
+            YearMonth resultado = mesAtual.plusMonths(mesesAPartirDeAgora);
+            exigirAnoValido(resultado.getYear());
+            return resultado;
+        }
+        long anoDaCompra;
+        if (ano != null) {
+            anoDaCompra = ano;
+        } else if (anosAPartirDeAgora != null) {
+            anoDaCompra = (long) mesAtual.getYear() + anosAPartirDeAgora;
+        } else {
+            anoDaCompra = mes < mesAtual.getMonthValue() ? mesAtual.getYear() + 1L : mesAtual.getYear();
+        }
+        exigirAnoValido(anoDaCompra);
+        return YearMonth.of((int) anoDaCompra, mes);
+    }
+
+    private static boolean negativo(Integer valor) {
+        return valor != null && valor < 0;
+    }
+
+    private static void exigirAnoValido(long ano) {
+        if (ano < 1 || ano > 9999) {
+            throw new RegraVioladaException("mes", "O ano da compra deve ser de 1 a 9999");
+        }
+    }
+
+    /** Na frase, um valor recusado é sempre um problema no preço. */
+    private static Dinheiro emReais(BigDecimal valor) {
+        try {
+            return Dinheiro.emReais(valor);
+        } catch (RegraVioladaException erro) {
+            throw new RegraVioladaException("preco", erro.getMessage());
+        }
     }
 }
