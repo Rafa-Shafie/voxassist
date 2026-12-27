@@ -18,22 +18,42 @@ import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.Resultado;
 import site.rafashafie.voxassist.dominio.Simulacao;
 
-/** Escreve, em português simples, tudo o que a pessoa lê (spec 004, R8 e R9). */
+/** Escreve, em português simples, tudo o que a pessoa lê ou ouve (spec 004, R8 e R9; spec 005, R5). */
 final class TextosDoComando {
 
     private static final Locale BRASIL = Locale.of("pt", "BR");
     private static final DateTimeFormatter MES_E_ANO = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", BRASIL);
+    /** Acima disso, a voz não lê a reserva mês a mês (spec 005, R6). */
+    private static final int MESES_DE_RESERVA_LIDOS = 3;
+    private static final String O_QUE_SEI_FAZER =
+            "Eu sei simular uma compra. Por exemplo: e se eu comprar um tablet de 3 mil reais? "
+                    + "Também sei mostrar as compras já confirmadas. Por exemplo: quais compras já confirmei? "
+                    + "Por texto, nada é salvo. ";
 
     private TextosDoComando() {
     }
 
     static String daSimulacao(DadosDaFrase dados, PedidoDeCompra pedido, SimulacaoService.Resposta resposta) {
+        return daSimulacao(dados, pedido, resposta, usoDaReserva(resposta.simulacao()));
+    }
+
+    /** O mesmo texto, com o uso da reserva resumido se passar de três meses (spec 005, R6). */
+    static String daSimulacaoFalada(
+            DadosDaFrase dados, PedidoDeCompra pedido, SimulacaoService.Resposta resposta) {
+        return daSimulacao(dados, pedido, resposta, usoDaReservaFalado(resposta.simulacao()));
+    }
+
+    private static String daSimulacao(
+            DadosDaFrase dados,
+            PedidoDeCompra pedido,
+            SimulacaoService.Resposta resposta,
+            List<String> usoDaReserva) {
         Simulacao simulacao = resposta.simulacao();
         List<String> frases = new ArrayList<>();
 
         frases.add(oQueFoiEntendido(dados, pedido, simulacao.compra()));
         frases.add(resultado(simulacao));
-        frases.addAll(usoDaReserva(simulacao));
+        frases.addAll(usoDaReserva);
         primeiroMesSemReserva(simulacao).ifPresent(frases::add);
         mesesApertados(simulacao).ifPresent(frases::add);
         if (simulacao.dependeDeAportesFuturos()) {
@@ -72,10 +92,21 @@ final class TextosDoComando {
 
     /** O que o assistente sabe fazer e como confirmar uma compra (R10 e CA7). */
     static String doQueSeiFazer() {
-        return "Eu sei simular uma compra. Por exemplo: e se eu comprar um tablet de 3 mil reais? "
-                + "Também sei mostrar as compras já confirmadas. Por exemplo: quais compras já confirmei? "
-                + "Por texto, nada é salvo. Para confirmar uma compra, use PUT /compras/{número da simulação} "
+        return O_QUE_SEI_FAZER + "Para confirmar uma compra, use PUT /compras/{número da simulação} "
                 + "e envie a compra que a simulação devolveu.";
+    }
+
+    /** A voz não lê o endereço da API (spec 005, R7). */
+    static String doQueSeiFazerFalado() {
+        return O_QUE_SEI_FAZER + "As instruções para confirmar uma compra estão no texto.";
+    }
+
+    static String deAudioSemFala() {
+        return "Não ouvi nenhuma fala no áudio. Fale de novo e envie outro áudio.";
+    }
+
+    static String daVozIndisponivel() {
+        return "Não consegui gerar o áudio desta resposta agora.";
     }
 
     private static String oQueFoiEntendido(DadosDaFrase dados, PedidoDeCompra pedido, Compra compra) {
@@ -121,6 +152,15 @@ final class TextosDoComando {
             frases.add("No total, saem " + reais(simulacao.totalQueSaiDaReserva()) + " da reserva.");
         }
         return frases;
+    }
+
+    private static List<String> usoDaReservaFalado(Simulacao simulacao) {
+        List<MesProjetado> usados = simulacao.mesesUsandoReserva();
+        if (usados.size() <= MESES_DE_RESERVA_LIDOS) {
+            return usoDaReserva(simulacao);
+        }
+        return List.of("No total, saem " + reais(simulacao.totalQueSaiDaReserva()) + " da reserva, de "
+                + mes(usados.getFirst().mes()) + " a " + mes(usados.getLast().mes()) + ".");
     }
 
     /** Se a compra cabe no saldo livre, não há o que procurar (spec 002, R11). */

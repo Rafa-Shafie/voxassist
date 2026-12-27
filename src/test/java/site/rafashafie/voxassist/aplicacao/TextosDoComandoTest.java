@@ -209,7 +209,10 @@ class TextosDoComandoTest {
                 TextosDoComando.dasCompras(List.of()),
                 TextosDoComando.doQueFalta(List.of("o preço")),
                 TextosDoComando.deUmPedidoPorVez(),
-                TextosDoComando.doQueSeiFazer()));
+                TextosDoComando.doQueSeiFazer(),
+                TextosDoComando.doQueSeiFazerFalado(),
+                TextosDoComando.deAudioSemFala(),
+                TextosDoComando.daVozIndisponivel()));
 
         assertThat(textos).allSatisfy(texto -> {
             assertThat(texto.toLowerCase())

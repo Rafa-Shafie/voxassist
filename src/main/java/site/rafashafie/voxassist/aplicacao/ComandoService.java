@@ -34,7 +34,8 @@ public class ComandoService {
         }
         try {
             return assistente.atender(frase, new FerramentasDoComando())
-                    .orElseGet(() -> RespostaDoComando.soTexto(TextosDoComando.doQueSeiFazer()));
+                    .orElseGet(() -> RespostaDoComando.soTexto(TextosDoComando.doQueSeiFazer())
+                            .comFala(TextosDoComando.doQueSeiFazerFalado()));
         } catch (MaisDeUmPedidoException erro) {
             return RespostaDoComando.soTexto(TextosDoComando.deUmPedidoPorVez());
         }
@@ -53,7 +54,8 @@ public class ComandoService {
             PedidoDeCompra pedido = dados.paraPedido(mesAtual);
             SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraSimular(mesAtual));
             return RespostaDoComando.comSimulacao(
-                    TextosDoComando.daSimulacao(dados, pedido, resposta), pedido, resposta);
+                            TextosDoComando.daSimulacao(dados, pedido, resposta), pedido, resposta)
+                    .comFala(TextosDoComando.daSimulacaoFalada(dados, pedido, resposta));
         }
 
         @Override
