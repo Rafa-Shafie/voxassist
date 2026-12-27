@@ -57,7 +57,7 @@ Nunca coloque a chave em um arquivo do projeto.
 
 1. Cadastre os dados do "Teste rápido" (passos 1 a 4).
 2. Tenha um arquivo de áudio com a frase "E se eu comprar um tablet de 3 mil reais?". Aceita WAV, MP3, M4A, OGG, WebM ou FLAC, até 10 MB. O teste da voz com a IA de verdade (abaixo) cria um em `target/voz/tablet.wav`, com voz de computador.
-3. Envie o áudio e peça a resposta falada, com a aplicação no ar. Dois blocos:
+3. Envie o áudio e peça a resposta falada, com a aplicação no ar.
 
    Windows (PowerShell):
 
@@ -96,6 +96,8 @@ Notas:
 - Cada comando por voz gasta de dois a três pedidos do limite gratuito.
 - Nada é salvo por voz.
 
+### Testar com a IA de verdade
+
 Os testes automáticos usam uma IA falsa. Para testar as frases com a IA de verdade, com a chave configurada:
 
 ```
@@ -108,9 +110,7 @@ No Windows:
 .\mvnw.cmd test "-Dtest=FrasesComIaDeVerdadeTest" "-Dia.real=true"
 ```
 
-Esse teste gasta do limite de uso.
-
-O teste da voz com a IA de verdade é o mesmo comando, com `VozComIaDeVerdadeTest` no lugar de `FrasesComIaDeVerdadeTest`:
+Para testar a voz e a transcrição:
 
 ```
 ./mvnw test -Dtest=VozComIaDeVerdadeTest -Dia.real=true
@@ -122,7 +122,7 @@ No Windows:
 .\mvnw.cmd test "-Dtest=VozComIaDeVerdadeTest" "-Dia.real=true"
 ```
 
-Ele salva os áudios em `target/voz`. Esse teste também gasta do limite de uso.
+Este salva os áudios em `target/voz`. Os dois gastam do limite de uso.
 
 Não há login nesta versão. Por isso, a aplicação só aceita acesso do próprio computador.
 
