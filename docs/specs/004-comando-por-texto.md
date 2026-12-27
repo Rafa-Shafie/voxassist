@@ -1,6 +1,6 @@
 # Spec 004: Comando por texto com IA
 
-- **Status:** proposta, aguardando aprovação
+- **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
 
 ## Objetivo
@@ -99,7 +99,7 @@ Fontes: [preços](https://aistudio.google.com/docs/pricing), [limites](https://a
 
 ## O que muda na spec 002
 
-A R1 diz que a IA "entende o pedido e explica o resultado". Com a R8 desta spec, a IA só entende o pedido e chama a ferramenta, e o código explica. Se esta spec for aprovada, a R1 será atualizada.
+A R1 dizia que a IA "entende o pedido e explica o resultado". Com a R8 desta spec, a IA só entende o pedido e chama a ferramenta, e o código explica. A R1 foi atualizada com a aprovação desta spec.
 
 ## Fora desta spec
 

@@ -2,7 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 26/12/2026
 - **Data:** 26/12/2026
-- **Revisão:** R11 alterada em 27/12/2026, com os critérios CA23 e CA24
+- **Revisão:** em 27/12/2026, R11 alterada, com os critérios CA23 e CA24, e R1 atualizada pela spec 004
 
 ## Objetivo
 
@@ -41,7 +41,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 
 ### Cálculo
 
-- **R1.** Todo número da resposta vem do código. A IA entende o pedido e explica o resultado, mas não calcula.
+- **R1.** Todo número da resposta vem do código. A IA só entende o pedido e escolhe a ferramenta. Quem calcula e explica o resultado é o código (spec 004, R8).
 - **R2.** A simulação cobre 12 meses, ou até a última parcela, se ela vier depois.
 - **R3.** Um compromisso só conta entre o início e o fim dele, incluindo os dois meses.
 - **R4.** O reajuste anual vale a partir do mês indicado e se acumula de um ano para o outro.
