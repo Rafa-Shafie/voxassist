@@ -49,8 +49,9 @@ public class ComandoService {
             if (!falta.isEmpty()) {
                 return RespostaDoComando.soTexto(TextosDoComando.doQueFalta(falta));
             }
-            PedidoDeCompra pedido = dados.paraPedido(YearMonth.now(relogio));
-            SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraCompra());
+            YearMonth mesAtual = YearMonth.now(relogio);
+            PedidoDeCompra pedido = dados.paraPedido(mesAtual);
+            SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraSimular(mesAtual));
             return RespostaDoComando.comSimulacao(
                     TextosDoComando.daSimulacao(pedido, resposta), pedido, resposta);
         }

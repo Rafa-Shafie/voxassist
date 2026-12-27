@@ -25,7 +25,8 @@ class SimulacaoController {
     /** Calcula e responde, sem salvar nada. O "id" serve para confirmar a compra depois. */
     @PostMapping
     SimulacaoResponse simular(@Valid @RequestBody CompraDto pedido) {
-        CompraDto compra = pedido.comMesPreenchido(YearMonth.now(relogio));
-        return SimulacaoResponse.de(UUID.randomUUID(), compra, service.simular(compra.paraDominio()));
+        YearMonth mesAtual = YearMonth.now(relogio);
+        CompraDto compra = pedido.comMesPreenchido(mesAtual);
+        return SimulacaoResponse.de(UUID.randomUUID(), compra, service.simular(compra.paraSimular(mesAtual)));
     }
 }

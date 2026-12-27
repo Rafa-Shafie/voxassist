@@ -118,6 +118,30 @@ class ComandoIT {
     }
 
     @Test
+    @DisplayName("CA20: 3 vezes de 333,33 são R$ 1.000, com a primeira parcela maior")
+    void aceitaOsCentavosDaDivisao() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'TV', 'preco': 1000, 'parcelas': 3, 'valorDaParcela': 333.33}");
+
+        comando("Uma TV de 1.000 reais em 3 vezes de 333,33")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulacao.compra.preco").value(1000.0))
+                .andExpect(jsonPath("$.texto", containsString(
+                        "com a primeira parcela de R$ 333,34 e as outras de R$ 333,33")));
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA25: parcelar uma compra de um mês que já passou é recusado")
+    void recusaMesQueJaPassou() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'TV', 'preco': 1200, 'parcelas': 12, 'mes': 12, 'ano': 2026}");
+
+        comando("Uma TV de 1.200 em 12 vezes, em dezembro de 2026")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+    }
+
+    @Test
     @DisplayName("CA4: março sem ano é o próximo março")
     void resolveOMes() throws Exception {
         cadastrarCenario();

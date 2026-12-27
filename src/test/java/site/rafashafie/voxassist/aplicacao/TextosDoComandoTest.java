@@ -54,10 +54,20 @@ class TextosDoComandoTest {
                 .contains("Em novembro de 2027, saem R$ 750,00 da reserva e restam R$ 4.650,00. "
                         + "No total, saem R$ 3.950,00 da reserva.")
                 .contains("Atenção:")
-                .contains("Para não usar a reserva, seria preciso cortar R$ 359,10 por mês, "
-                        + "de agora até a última parcela, em novembro de 2027.")
+                .contains("Para não usar a reserva até a última parcela, em novembro de 2027, "
+                        + "seria preciso cortar R$ 359,10 por mês a partir de agora.")
                 .endsWith("O parcelado custa R$ 1.010,00 a mais que o preço à vista de R$ 10.990,00, "
                         + "ou seja, 9,2% a mais.");
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA27: não promete que o corte evita a reserva depois da última parcela")
+    void corteSoAteAUltimaParcela() {
+        assertThat(texto(parcelado("TV", "3000.00", 3, null),
+                Compra.aVista("viagem", reais("4000.00"), YearMonth.of(2027, 6))))
+                .contains("Em junho de 2027, saem R$ 2.600,00 da reserva")
+                .contains("Para não usar a reserva até a última parcela, em abril de 2027, "
+                        + "seria preciso cortar R$ 50,00 por mês a partir de agora.");
     }
 
     @Test

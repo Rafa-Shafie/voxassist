@@ -68,6 +68,18 @@ class FrasesComIaDeVerdadeTest {
     }
 
     @Test
+    @DisplayName("CA20: preço e valor da parcela na mesma frase")
+    void precoEValorDaParcela() {
+        DadosDaFrase dados = simulada("Uma TV de 1.000 reais em 3 vezes de 333,33");
+
+        assertThat(dados.preco()).isEqualByComparingTo("1000");
+        assertThat(dados.parcelas()).isEqualTo(3);
+        assertThat(dados.valorDaParcela()).isEqualByComparingTo("333.33");
+        assertThat(dados.precoAVista()).isNull();
+        semData(dados);
+    }
+
+    @Test
     @DisplayName("CA4: março, sem inventar o ano")
     void mesSemAno() {
         DadosDaFrase dados = simulada("Um relógio de 1.200 em março");

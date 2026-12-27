@@ -17,6 +17,14 @@ public record PedidoDeCompra(
         Optional<Integer> parcelas,
         Optional<Dinheiro> precoAVista) {
 
+    /** Não simula mês que já passou, mesmo que a primeira parcela ainda não tenha vencido (spec 002, R25). */
+    public Compra paraSimular(YearMonth mesAtual) {
+        if (mes.isBefore(mesAtual)) {
+            throw new RegraVioladaException("mes", "A compra não pode ser em um mês que já passou");
+        }
+        return paraCompra();
+    }
+
     public Compra paraCompra() {
         return parcelas
                 .map(vezes -> Compra.parcelada(descricao, preco, mes, vezes))

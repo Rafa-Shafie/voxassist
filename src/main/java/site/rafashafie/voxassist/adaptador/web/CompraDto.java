@@ -35,15 +35,15 @@ record CompraDto(
         return mes != null ? this : new CompraDto(descricao, preco, mesAtual, parcelas, precoAVista);
     }
 
+    Compra paraSimular(YearMonth mesAtual) {
+        return paraPedido().paraSimular(mesAtual);
+    }
+
     /** Exige o mês, para que repetir a confirmação depois da virada do mês dê a mesma compra. */
     Compra paraConfirmar() {
         if (mes == null) {
             throw new RegraVioladaException("mes", "Para confirmar, informe o mês que a simulação devolveu");
         }
-        return paraDominio();
-    }
-
-    Compra paraDominio() {
         return paraPedido().paraCompra();
     }
 

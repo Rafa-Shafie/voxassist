@@ -284,6 +284,22 @@ class ApiIT {
     }
 
     @Test
+    @DisplayName("Spec 002, CA25 e CA26: não simula mês que já passou, mas confirma a parcelada simulada nele")
+    void mesQueJaPassou() throws Exception {
+        cadastrarCenario();
+        String compra = "{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6, 'mes': '2027-01'}";
+        simular(compra).andExpect(status().isOk());
+
+        relogio.irPara(YearMonth.of(2027, 2));
+        for (String passada : new String[] {compra, "{'descricao': 'Fone', 'preco': 200, 'mes': '2027-01'}"}) {
+            simular(passada)
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+        }
+        enviar(put("/compras/" + UUID.randomUUID()), compra).andExpect(status().isCreated());
+    }
+
+    @Test
     @DisplayName("Spec 004, CA12: sem chave de IA, o comando explica, e a simulação comum funciona")
     void comandoSemChaveDeIa() throws Exception {
         cadastrarCenario();

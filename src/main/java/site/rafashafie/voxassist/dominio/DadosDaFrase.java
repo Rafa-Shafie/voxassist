@@ -79,13 +79,17 @@ public record DadosDaFrase(
             throw new RegraVioladaException(
                     "parcelas", "O número de parcelas deve ser de 1 a " + Compra.MAXIMO_DE_PARCELAS);
         }
-        // O total também respeita o limite de um preço informado.
-        Dinheiro calculado = emReais(emReais(valorDaParcela).vezes(parcelas).paraReais());
-        if (informado != null && !informado.equals(calculado)) {
+        Dinheiro parcela = emReais(valorDaParcela);
+        if (informado == null) {
+            // O total também respeita o limite de um preço informado.
+            return emReais(parcela.vezes(parcelas).paraReais());
+        }
+        // Em 1.000 em 3 vezes, a primeira é 333,34 e as outras, 333,33: qualquer uma das duas bate.
+        if (!informado.dividirEm(parcelas).contains(parcela)) {
             throw new RegraVioladaException(
                     "preco", "Os valores não batem: as parcelas somadas são diferentes do preço informado");
         }
-        return calculado;
+        return informado;
     }
 
     /** Resolve a data a partir do que a pessoa disse (R3 e R4). */

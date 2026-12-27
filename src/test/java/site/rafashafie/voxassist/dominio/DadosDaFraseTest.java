@@ -154,6 +154,20 @@ class DadosDaFraseTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"333.33, true", "333.34, true", "333.32, false", "333.35, false", "334, false"})
+    @DisplayName("CA20: com o preço, o valor dito tem de ser o de uma das parcelas da divisão")
+    void comparaComAsParcelasDaDivisao(String valorDaParcela, boolean bate) {
+        DadosDaFrase dados = frase("TV", "1000", valorDaParcela, 3);
+
+        if (bate) {
+            assertThat(dados.paraPedido(JANEIRO).paraCompra().pagamentos()).containsExactly(
+                    Dinheiro.emReais("333.34"), Dinheiro.emReais("333.33"), Dinheiro.emReais("333.33"));
+        } else {
+            recusa(() -> dados.paraPedido(JANEIRO), "preco");
+        }
+    }
+
+    @ParameterizedTest
     @CsvSource(nullValues = "-", value = {
             "-, -, -, -, 2027-05",
             "-, -, 0, -, 2027-05",

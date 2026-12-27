@@ -150,6 +150,20 @@ class PlanejamentoTest {
     }
 
     @Test
+    @DisplayName("CA27: o corte vai só até a última parcela, e outra compra ainda pode usar a reserva depois")
+    void corteSoAteAUltimaParcela() {
+        YearMonth junho = YearMonth.of(2027, 6);
+        Simulacao simulacao = planejamento.confirmando(aVista("4000.00", junho))
+                .simular(Compra.parcelada("TV", reais("3000.00"), JANEIRO, 3));
+
+        assertThat(simulacao.corteMensalNecessario()).contains(reais("50.00"));
+        assertThat(simulacao.mesesUsandoReserva()).last().satisfies(mes -> {
+            assertThat(mes.mes()).isEqualTo(junho);
+            assertThat(mes.saiuDaReserva()).isEqualTo(reais("2600.00"));
+        });
+    }
+
+    @Test
     @DisplayName("CA20: R$ 12.000 em 24 vezes cabe, sem ponto de atenção")
     void parcelaMenorCabe() {
         Simulacao simulacao = planejamento.simular(

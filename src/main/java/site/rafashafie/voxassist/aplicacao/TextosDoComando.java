@@ -140,9 +140,9 @@ final class TextosDoComando {
     private static Optional<String> corteNecessario(Simulacao simulacao) {
         return simulacao.corteMensalNecessario()
                 .filter(Dinheiro::ehPositivo)
-                .map(corte -> "Para não usar a reserva, seria preciso cortar " + reais(corte)
-                        + " por mês, de agora até a última parcela, em "
-                        + mes(simulacao.compra().ultimoPagamento()) + ".");
+                .map(corte -> "Para não usar a reserva até a última parcela, em "
+                        + mes(simulacao.compra().ultimoPagamento()) + ", seria preciso cortar "
+                        + reais(corte) + " por mês a partir de agora.");
     }
 
     private static String custoDeParcelar(CustoDoParcelamento custo) {
