@@ -27,7 +27,8 @@ class FerramentasDaIa {
             Preencha só o que a pessoa disse: não invente, não faça contas e omita o resto.""")
     String simularCompra(
             @ToolParam(required = false, description = """
-                    O que a pessoa quer comprar, com o nome que ela usou. Número que faz parte do nome, \
+                    O que a pessoa quer comprar, com o nome que ela usou e a quantidade, se ela disse, como \
+                    "duas cadeiras". Número que faz parte do nome, \
                     como o 17 de "iPhone 17", fica aqui e não é preço.""")
             String descricao,
             @ToolParam(required = false, description = """
@@ -54,10 +55,18 @@ class FerramentasDaIa {
             Integer mesesAPartirDeAgora,
             @ToolParam(required = false, description = """
                     Só quando a pessoa conta a partir de agora: "ano que vem" é 1.""")
-            Integer anosAPartirDeAgora) {
+            Integer anosAPartirDeAgora,
+            @ToolParam(required = false, description = """
+                    Quantas unidades, só se a pessoa disse. Em "duas cadeiras de 200 reais cada", é 2.""")
+            Integer quantidade,
+            @ToolParam(required = false, description = """
+                    Preço de cada unidade, em reais. Em "duas cadeiras de 200 reais cada", é 200, e preco fica \
+                    vazio: não multiplique.""")
+            BigDecimal valorDeCadaUm) {
         comecou = true;
         resposta = ferramentas.simularCompra(new DadosDaFrase(descricao, preco, valorDaParcela, parcelas,
-                precoAVista, mes, ano, mesesAPartirDeAgora, anosAPartirDeAgora));
+                precoAVista, mes, ano, mesesAPartirDeAgora, anosAPartirDeAgora,
+                quantidade, valorDeCadaUm));
         return resposta.texto();
     }
 

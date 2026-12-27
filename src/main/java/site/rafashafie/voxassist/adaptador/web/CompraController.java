@@ -1,6 +1,8 @@
 package site.rafashafie.voxassist.adaptador.web;
 
 import jakarta.validation.Valid;
+import java.time.Clock;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -18,9 +20,11 @@ import site.rafashafie.voxassist.aplicacao.CompraService;
 class CompraController {
 
     private final CompraService service;
+    private final Clock relogio;
 
-    CompraController(CompraService service) {
+    CompraController(CompraService service, Clock relogio) {
         this.service = service;
+        this.relogio = relogio;
     }
 
     @GetMapping
@@ -35,7 +39,7 @@ class CompraController {
     @PutMapping("/{simulacaoId}")
     ResponseEntity<CompraResponse> confirmar(
             @PathVariable UUID simulacaoId, @Valid @RequestBody CompraDto compra) {
-        var confirmacao = service.confirmar(simulacaoId, compra.paraConfirmar());
+        var confirmacao = service.confirmar(simulacaoId, compra.paraConfirmar(YearMonth.now(relogio)));
         return ResponseEntity.status(confirmacao.nova() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(CompraResponse.de(confirmacao.compra()));
     }

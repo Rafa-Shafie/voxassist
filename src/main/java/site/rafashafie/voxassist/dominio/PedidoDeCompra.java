@@ -17,10 +17,21 @@ public record PedidoDeCompra(
         Optional<Integer> parcelas,
         Optional<Dinheiro> precoAVista) {
 
+    private static final int ANOS_A_FRENTE = 5;
+
     /** Não simula mês que já passou, mesmo que a primeira parcela ainda não tenha vencido (spec 002, R25). */
     public Compra paraSimular(YearMonth mesAtual) {
         if (mes.isBefore(mesAtual)) {
             throw new RegraVioladaException("mes", "A compra não pode ser em um mês que já passou");
+        }
+        return paraConfirmar(mesAtual);
+    }
+
+    /** A confirmação aceita a compra do mês anterior, mas tem o mesmo limite à frente (spec 002, R25 e R26). */
+    public Compra paraConfirmar(YearMonth mesAtual) {
+        if (mes.isAfter(mesAtual.plusYears(ANOS_A_FRENTE))) {
+            throw new RegraVioladaException(
+                    "mes", "A compra pode ser em até " + ANOS_A_FRENTE + " anos a partir de agora");
         }
         return paraCompra();
     }

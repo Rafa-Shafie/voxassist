@@ -80,6 +80,29 @@ class FrasesComIaDeVerdadeTest {
     }
 
     @Test
+    @DisplayName("CA21 e CA22: a IA informa a quantidade e o valor de cada um, sem multiplicar")
+    void quantidade() {
+        for (String frase : new String[] {
+            "Duas cadeiras de 200 reais cada", "Duas cadeiras de 200 reais cada, em 4 vezes de 100"}) {
+            DadosDaFrase dados = simulada(frase);
+
+            assertThat(dados.descricao()).containsPattern("(?i)(duas|2).*cadeira");
+            assertThat(dados.quantidade()).isEqualTo(2);
+            assertThat(dados.valorDeCadaUm()).isEqualByComparingTo("200");
+            assertThat(dados.preco()).isNull();
+            assertThat(dados.oQueFalta()).isEmpty();
+            semData(dados);
+            ferramentas.simuladas.clear();
+        }
+    }
+
+    @Test
+    @DisplayName("CA23: quantidade com valor de parcela e sem total")
+    void quantidadeAmbigua() {
+        assertThat(simulada("Duas cadeiras em 10 vezes de 50 reais").oQueFalta()).containsExactly("o valor total");
+    }
+
+    @Test
     @DisplayName("CA4: março, sem inventar o ano")
     void mesSemAno() {
         DadosDaFrase dados = simulada("Um relógio de 1.200 em março");

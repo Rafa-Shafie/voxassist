@@ -16,6 +16,8 @@ import java.util.Optional;
  * @param ano                  só se a pessoa disse o ano em número
  * @param mesesAPartirDeAgora  em "mês que vem", é 1
  * @param anosAPartirDeAgora   em "março do ano que vem", é 1
+ * @param quantidade           em "duas cadeiras de 200 reais cada", é 2
+ * @param valorDeCadaUm        em "duas cadeiras de 200 reais cada", é 200
  */
 public record DadosDaFrase(
         String descricao,
@@ -26,21 +28,29 @@ public record DadosDaFrase(
         Integer mes,
         Integer ano,
         Integer mesesAPartirDeAgora,
-        Integer anosAPartirDeAgora) {
+        Integer anosAPartirDeAgora,
+        Integer quantidade,
+        BigDecimal valorDeCadaUm) {
 
     /** O que perguntar antes de simular, como "o preço". Vazio se já dá para simular. */
     public List<String> oQueFalta() {
         List<String> falta = new ArrayList<>();
         // Sem parcelas, o preço à vista é o próprio preço.
         boolean soPrecoAVista = precoAVista != null && parcelas == null;
-        if (preco == null && valorDaParcela == null && !soPrecoAVista) {
+        if (preco == null && valorDaParcela == null && valorDeCadaUm == null && !soPrecoAVista) {
             falta.add("o preço");
+        }
+        if (valorDeCadaUm != null && quantidade == null) {
+            falta.add("a quantidade");
         }
         if (faltaONumeroDeParcelas()) {
             falta.add("o número de parcelas");
         }
         if ((ano != null || anosAPartirDeAgora != null) && mes == null && mesesAPartirDeAgora == null) {
             falta.add("o mês");
+        }
+        if (totalAmbiguo()) {
+            falta.add("o valor total");
         }
         return List.copyOf(falta);
     }
@@ -50,8 +60,26 @@ public record DadosDaFrase(
         if (parcelas != null) {
             return parcelas == 0;
         }
-        boolean outroPrecoAVista = preco != null && precoAVista != null && preco.compareTo(precoAVista) != 0;
+        boolean outroPrecoAVista = precoAVista != null
+                && (valorDeCadaUm != null || preco != null && preco.compareTo(precoAVista) != 0);
         return valorDaParcela != null || outroPrecoAVista;
+    }
+
+    /** Com mais de uma unidade, a parcela ou o preço à vista pode ser de cada uma ou de todas (R17). */
+    private boolean totalAmbiguo() {
+        if (quantidade == null || quantidade <= 1 || preco != null) {
+            return false;
+        }
+        if (valorDeCadaUm == null) {
+            return valorDaParcela != null;
+        }
+        boolean parcelaNaoBate = valorDaParcela != null && parcelasValidas()
+                && !totalDasUnidades().dividirEm(parcelas).contains(emReais(valorDaParcela));
+        return precoAVista != null || parcelaNaoBate;
+    }
+
+    private boolean parcelasValidas() {
+        return parcelas != null && parcelas >= 1 && parcelas <= Compra.MAXIMO_DE_PARCELAS;
     }
 
     /** Só deve ser chamado se não faltar nada. */
@@ -69,13 +97,21 @@ public record DadosDaFrase(
         return new PedidoDeCompra(descricao, total, mesDaCompra(mesAtual), Optional.ofNullable(parcelas), aVista);
     }
 
-    /** O preço dito ou a conta das parcelas (R2). Nulo se só há o preço à vista. */
+    /** O preço dito ou a conta das unidades ou das parcelas (R2 e R17). Nulo se só há o preço à vista. */
     private Dinheiro total() {
         Dinheiro informado = preco == null ? null : emReais(preco);
+        if (valorDeCadaUm != null) {
+            Dinheiro dasUnidades = totalDasUnidades();
+            if (informado != null && !informado.equals(dasUnidades)) {
+                throw new RegraVioladaException(
+                        "preco", "Os valores não batem: as unidades somadas são diferentes do preço informado");
+            }
+            informado = dasUnidades;
+        }
         if (valorDaParcela == null) {
             return informado;
         }
-        if (parcelas < 1 || parcelas > Compra.MAXIMO_DE_PARCELAS) {
+        if (!parcelasValidas()) {
             throw new RegraVioladaException(
                     "parcelas", "O número de parcelas deve ser de 1 a " + Compra.MAXIMO_DE_PARCELAS);
         }
@@ -90,6 +126,14 @@ public record DadosDaFrase(
                     "preco", "Os valores não batem: as parcelas somadas são diferentes do preço informado");
         }
         return informado;
+    }
+
+    /** Multiplica em BigDecimal, para uma quantidade enorme cair no limite do preço em vez de estourar. */
+    private Dinheiro totalDasUnidades() {
+        if (quantidade < 1) {
+            throw new RegraVioladaException("quantidade", "A quantidade deve ser pelo menos 1");
+        }
+        return emReais(emReais(valorDeCadaUm).paraReais().multiply(BigDecimal.valueOf(quantidade)));
     }
 
     /** Resolve a data a partir do que a pessoa disse (R3 e R4). */

@@ -2,7 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 26/12/2026
 - **Data:** 26/12/2026
-- **Revisão:** em 27/12/2026, R11 alterada, com os critérios CA23 e CA24, e R1 atualizada pela spec 004. Depois da revisão do Codex, R23 esclarecida e R25 nova, com os critérios CA25 a CA27
+- **Revisão:** em 27/12/2026, R11 alterada, com os critérios CA23 e CA24, e R1 atualizada pela spec 004. Depois da revisão do Codex, R23 esclarecida e R25 nova, com os critérios CA25 a CA27. Por decisão do Rafael, R26 nova, com o critério CA28
 
 ## Objetivo
 
@@ -79,6 +79,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 - **R24.** Cada simulação recebe um número único, e a confirmação usa esse número. O mesmo número com dados diferentes é recusado.
 - **R19.** O preço precisa ser maior que zero, com no máximo duas casas decimais, e o número de parcelas, pelo menos 1.
 - **R25.** Não dá para simular uma compra em um mês que já passou, nem parcelada. Confirmar é diferente: a compra parcelada simulada no mês anterior ainda pode ser confirmada, porque a primeira parcela não venceu.
+- **R26.** O mês da compra pode ser até 5 anos depois do atual. Além disso, simular e confirmar são recusados, e a mensagem aponta o mês. As parcelas podem ir além desse prazo.
 
 ## Cenário dos exemplos
 
@@ -119,6 +120,7 @@ Cada critério vira pelo menos um teste.
 | CA25 | em fevereiro, uma compra de janeiro, à vista ou em 12 vezes | é recusado, e a mensagem aponta o mês |
 | CA26 | R$ 3.600 em 6 vezes, em janeiro, e só confirma em fevereiro | a compra é confirmada |
 | CA27 | R$ 3.000 em 3 vezes, comprando em janeiro, com outra compra de R$ 4.000 já confirmada para junho | seria preciso cortar R$ 50 por mês para não usar a reserva até a última parcela, em abril; em junho, ainda saem R$ 2.600 |
+| CA28 | uma compra em janeiro de 2032 e outra em fevereiro de 2032 | a primeira é aceita; a segunda é recusada, e a mensagem aponta o mês |
 
 Para mudanças de valor e renda eventual:
 

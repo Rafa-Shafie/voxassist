@@ -40,11 +40,11 @@ record CompraDto(
     }
 
     /** Exige o mês, para que repetir a confirmação depois da virada do mês dê a mesma compra. */
-    Compra paraConfirmar() {
+    Compra paraConfirmar(YearMonth mesAtual) {
         if (mes == null) {
             throw new RegraVioladaException("mes", "Para confirmar, informe o mês que a simulação devolveu");
         }
-        return paraPedido().paraCompra();
+        return paraPedido().paraConfirmar(mesAtual);
     }
 
     CustoDoParcelamento custoDoParcelamento() {

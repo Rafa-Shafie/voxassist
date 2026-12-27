@@ -131,6 +131,45 @@ class ComandoIT {
     }
 
     @Test
+    @DisplayName("CA21 e CA22: duas cadeiras de R$ 200 cada são R$ 400, à vista ou em 4 vezes de 100")
+    void calculaOTotalDasUnidades() throws Exception {
+        cadastrarCenario();
+        for (String parcelado : new String[] {"", ", 'parcelas': 4, 'valorDaParcela': 100"}) {
+            ia.vaiChamar("simularCompra {'descricao': 'Duas cadeiras', 'quantidade': 2, 'valorDeCadaUm': 200"
+                    + parcelado + "}");
+
+            comando("Duas cadeiras de 200 reais cada")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.texto", containsString("Duas cadeiras, por R$ 400,00")))
+                    .andExpect(jsonPath("$.simulacao.compra.preco").value(400.0));
+        }
+    }
+
+    @Test
+    @DisplayName("CA23: sem saber se a parcela é de cada cadeira, pede o valor total e não simula")
+    void pedeOValorTotal() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra "
+                + "{'descricao': 'Duas cadeiras', 'quantidade': 2, 'parcelas': 10, 'valorDaParcela': 50}");
+
+        comando("Duas cadeiras em 10 vezes de 50 reais")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto", containsString("o valor total")))
+                .andExpect(jsonPath("$.simulacao").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CA24: mais de 5 anos à frente é recusado, e a mensagem aponta o mês")
+    void recusaMesDistante() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'Tablet', 'preco': 3000, 'mes': 3, 'ano': 2040}");
+
+        comando("Um tablet de 3 mil em março de 2040")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+    }
+
+    @Test
     @DisplayName("Spec 002, CA25: parcelar uma compra de um mês que já passou é recusado")
     void recusaMesQueJaPassou() throws Exception {
         cadastrarCenario();

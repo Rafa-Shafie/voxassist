@@ -300,6 +300,25 @@ class ApiIT {
     }
 
     @Test
+    @DisplayName("Spec 002, CA28: a compra pode ser até 5 anos à frente, ao simular e ao confirmar")
+    void limiteDeCincoAnos() throws Exception {
+        cadastrarCenario();
+        String noLimite = "{'descricao': 'Carro', 'preco': 100, 'parcelas': 12, 'mes': '2032-01'}";
+        simular(noLimite).andExpect(status().isOk());
+        enviar(put("/compras/" + UUID.randomUUID()), noLimite).andExpect(status().isCreated());
+
+        for (String longe : new String[] {"{'descricao': 'Carro', 'preco': 100, 'mes': '2032-02'}",
+            "{'descricao': 'Carro', 'preco': 100, 'parcelas': 12, 'mes': '9999-12'}"}) {
+            simular(longe)
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+            enviar(put("/compras/" + UUID.randomUUID()), longe)
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+        }
+    }
+
+    @Test
     @DisplayName("Spec 004, CA12: sem chave de IA, o comando explica, e a simulação comum funciona")
     void comandoSemChaveDeIa() throws Exception {
         cadastrarCenario();

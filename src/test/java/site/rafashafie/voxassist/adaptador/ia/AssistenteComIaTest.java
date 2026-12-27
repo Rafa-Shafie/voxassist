@@ -152,13 +152,14 @@ class AssistenteComIaTest {
     void separaOsDados() {
         atender(IaDeMentira.chama(chamada("simularCompra", """
                 {'descricao': 'Computador', 'preco': 10990.99, 'valorDaParcela': 32.5, 'parcelas': 10,
-                 'precoAVista': 0.1, 'mes': 3, 'ano': 2027, 'mesesAPartirDeAgora': 1, 'anosAPartirDeAgora': 2}""")));
+                 'precoAVista': 0.1, 'mes': 3, 'ano': 2027, 'mesesAPartirDeAgora': 1, 'anosAPartirDeAgora': 2,
+                 'quantidade': 4, 'valorDeCadaUm': 7.5}""")));
         atender(IaDeMentira.chama(chamada("simularCompra", "{'descricao': 'iPhone 17'}")));
 
         assertThat(ferramentas.simuladas).containsExactly(
                 new DadosDaFrase("Computador", new BigDecimal("10990.99"), new BigDecimal("32.5"), 10,
-                        new BigDecimal("0.1"), 3, 2027, 1, 2),
-                new DadosDaFrase("iPhone 17", null, null, null, null, null, null, null, null));
+                        new BigDecimal("0.1"), 3, 2027, 1, 2, 4, new BigDecimal("7.5")),
+                new DadosDaFrase("iPhone 17", null, null, null, null, null, null, null, null, null, null));
     }
 
     @Test
