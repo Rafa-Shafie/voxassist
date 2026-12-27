@@ -37,9 +37,9 @@ public enum TipoDeAudio {
         return Optional.empty();
     }
 
-    /** FF e mais 3 bits ligados. A camada 00 é do AAC puro, que não é aceito. */
+    /** FF, mais 3 bits ligados e a camada 3, que é o "3" do MP3. Outra camada é AAC puro ou um texto UTF-16. */
     private static boolean ehQuadroMp3(String comeco) {
         return comeco.length() > 1 && comeco.charAt(0) == 0xFF
-                && (comeco.charAt(1) & 0xE0) == 0xE0 && (comeco.charAt(1) & 0x06) != 0;
+                && (comeco.charAt(1) & 0xE0) == 0xE0 && (comeco.charAt(1) & 0x06) == 0x02;
     }
 }

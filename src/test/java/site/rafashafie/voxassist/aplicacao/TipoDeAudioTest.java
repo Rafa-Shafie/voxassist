@@ -49,6 +49,8 @@ class TipoDeAudioTest {
             "RIFF$\u0000\u0000\u0000AVI LIST",
             // Imagem JPEG, que também começa com FF
             "ÿØÿà",
+            // Texto UTF-16, que começa com FF FE
+            "ÿþo\u0000i\u0000",
             // Só a palavra, sem a assinatura do formato
             "texto sobre webm"
     })

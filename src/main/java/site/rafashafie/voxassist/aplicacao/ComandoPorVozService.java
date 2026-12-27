@@ -52,7 +52,7 @@ public class ComandoPorVozService {
             throw new RegraVioladaException("audio", "O áudio está vazio");
         }
         if (audio.length > MEGAS_DO_AUDIO * 1024 * 1024) {
-            throw new RegraVioladaException("audio", "O áudio pode ter até " + MEGAS_DO_AUDIO + " MB");
+            throw new RegraVioladaException("audio", "O áudio deve ter até " + MEGAS_DO_AUDIO + " MB");
         }
         return TipoDeAudio.de(audio).orElseThrow(() -> new RegraVioladaException(
                 "audio", "O áudio deve ser WAV, MP3, M4A, OGG, WebM ou FLAC"));
