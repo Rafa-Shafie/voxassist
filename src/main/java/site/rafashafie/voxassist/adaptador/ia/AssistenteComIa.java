@@ -1,5 +1,6 @@
 package site.rafashafie.voxassist.adaptador.ia;
 
+import com.google.genai.errors.ApiException;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -72,8 +73,9 @@ class AssistenteComIa implements Assistente {
             if (daIa.comecou()) {
                 throw erro;
             }
-            // Só a classe: a mensagem do provedor pode trazer a frase ou a chave (R13)
-            LOG.warn("A IA falhou: {}", NestedExceptionUtils.getMostSpecificCause(erro).getClass().getName());
+            // Só a classe e o código: a mensagem do provedor pode trazer a frase ou a chave (R13)
+            LOG.warn("A IA falhou: {}{}", NestedExceptionUtils.getMostSpecificCause(erro).getClass().getName(),
+                    codigoDoProvedor(erro));
             throw indisponivelAgora();
         }
         if (!daIa.comecou() && !terminouBem(resposta)) {
@@ -81,6 +83,16 @@ class AssistenteComIa implements Assistente {
             throw indisponivelAgora();
         }
         return daIa.resposta();
+    }
+
+    /** Como 429, o limite de uso. Vazio se o erro não veio do provedor. */
+    private static String codigoDoProvedor(Throwable erro) {
+        for (Throwable causa = erro; causa != null; causa = causa.getCause()) {
+            if (causa instanceof ApiException recusa) {
+                return ", código " + recusa.code();
+            }
+        }
+        return "";
     }
 
     /** O provedor pode responder sem erro e mesmo assim falhar: resposta vazia, bloqueada, cortada ou malformada. */

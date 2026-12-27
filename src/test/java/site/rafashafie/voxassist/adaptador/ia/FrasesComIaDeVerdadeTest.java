@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.time.YearMonth;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -14,6 +16,8 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import site.rafashafie.voxassist.aplicacao.MaisDeUmPedidoException;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 import site.rafashafie.voxassist.dominio.DadosDaFrase;
+import site.rafashafie.voxassist.dominio.Dinheiro;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 
 /**
  * Prova que a IA de verdade entende as frases da spec 004. Usa a internet e gasta o limite, por isso só roda
@@ -21,6 +25,10 @@ import site.rafashafie.voxassist.dominio.DadosDaFrase;
  */
 @EnabledIfSystemProperty(named = "ia.real", matches = "true")
 class FrasesComIaDeVerdadeTest {
+
+    /** No máximo 12 pedidos por minuto. Sem pausa, a partir de uns 16 o Gemini gratuito recusou os outros. */
+    private static final Duration INTERVALO = Duration.ofSeconds(5);
+    private static long proximoPedido = System.nanoTime();
 
     private final FerramentasDeMentira ferramentas = new FerramentasDeMentira();
 
@@ -93,7 +101,8 @@ class FrasesComIaDeVerdadeTest {
         DadosDaFrase parcelada = simulada("Duas cadeiras de 200 reais cada, em 4 vezes de 100");
 
         for (DadosDaFrase dados : new DadosDaFrase[] {aVista, parcelada}) {
-            assertThat(dados.descricao()).containsPattern("(?i)(duas|2).*cadeira");
+            assertThat(dados.descricao()).isEqualToIgnoringCase("cadeiras");
+            assertThat(dados.paraPedido(YearMonth.of(2027, 1)).descricao()).isEqualToIgnoringCase("2 × cadeiras");
             assertThat(dados.quantidade()).isEqualTo(2);
             assertThat(dados.valorDeCadaUm()).isEqualByComparingTo("200");
             assertThat(dados.preco()).isNull();
@@ -107,11 +116,71 @@ class FrasesComIaDeVerdadeTest {
     }
 
     @Test
-    @DisplayName("CA23 e CA25: quantidade com um valor que pode ser de cada unidade")
+    @DisplayName("CA23, CA25 e CA27: quantidade com um valor que pode ser de cada unidade")
     void quantidadeAmbigua() {
         assertThat(simulada("Duas cadeiras em 10 vezes de 50 reais").oQueFalta()).containsExactly("o valor total");
         ferramentas.simuladas.clear();
         assertThat(simulada("Duas cadeiras, 180 reais à vista").oQueFalta()).containsExactly("o valor total");
+        ferramentas.simuladas.clear();
+        assertThat(simulada("Duas cadeiras de 200 reais").oQueFalta()).containsExactly("o valor total");
+    }
+
+    @Test
+    @DisplayName("CA28: preço à vista de cada unidade")
+    void precoAVistaDeCadaUnidade() {
+        DadosDaFrase dados = simulada("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada");
+
+        assertThat(dados.oQueFalta()).containsExactly("o preço à vista total");
+        assertThat(dados.preco()).isEqualByComparingTo("400");
+        assertThat(dados.parcelas()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("CA32 e R17: a resposta às perguntas do código é entendida")
+    void respostaComOsTotais() {
+        DadosDaFrase soAVista = simulada("Duas cadeiras, 360 reais no total à vista");
+        assertThat(soAVista.oQueFalta()).isEmpty();
+        assertThat(soAVista.paraPedido(YearMonth.of(2027, 1)).preco()).isEqualTo(Dinheiro.emReais("360.00"));
+        ferramentas.simuladas.clear();
+
+        DadosDaFrase osDois = simulada("Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista");
+        assertThat(osDois.oQueFalta()).isEmpty();
+        PedidoDeCompra pedido = osDois.paraPedido(YearMonth.of(2027, 1));
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("400.00"));
+        assertThat(pedido.parcelas()).contains(4);
+        assertThat(pedido.precoAVista()).contains(Dinheiro.emReais("360.00"));
+    }
+
+    @Test
+    @DisplayName("R17: o \"no total\" do preço à vista não vale para o parcelado")
+    void totalSoDoPrecoAVista() {
+        assertThat(simulada("Duas cadeiras de 200 reais em 4 vezes, ou 360 no total à vista").oQueFalta())
+                .containsExactly("o valor total");
+    }
+
+    @Test
+    @DisplayName("CA31: uma unidade")
+    void umaUnidade() {
+        DadosDaFrase dados = simulada("Uma cadeira de 200 reais");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        PedidoDeCompra pedido = dados.paraPedido(YearMonth.of(2027, 1));
+        assertThat(pedido.descricao()).isEqualToIgnoringCase("cadeira");
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("200.00"));
+        semParcelas(dados);
+        semData(dados);
+    }
+
+    @Test
+    @DisplayName("CA29: daqui a um ano já diz o mês; ano que vem, não")
+    void daquiAUmAno() {
+        DadosDaFrase dados = simulada("Um tablet de 3 mil daqui a um ano");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        assertThat(dados.preco()).isEqualByComparingTo("3000");
+        assertThat(dados.paraPedido(YearMonth.of(2027, 1)).mes()).isEqualTo(YearMonth.of(2028, 1));
+        ferramentas.simuladas.clear();
+        assertThat(simulada("Um tablet de 3 mil no ano que vem").oQueFalta()).containsExactly("o mês");
     }
 
     @Test
@@ -249,9 +318,19 @@ class FrasesComIaDeVerdadeTest {
                 .containsOnlyNulls();
     }
 
+    /** O JUnit roda um teste por vez, então basta contar a partir do último pedido. */
+    private static void esperarAVez() {
+        long espera = proximoPedido - System.nanoTime();
+        if (espera > 0) {
+            LockSupport.parkNanos(espera);
+        }
+        proximoPedido = System.nanoTime() + INTERVALO.toNanos();
+    }
+
     private Optional<RespostaDoComando> atender(String frase) {
         String chave = System.getenv("GEMINI_API_KEY");
         assertThat(chave != null && !chave.isBlank()).as("GEMINI_API_KEY no ambiente").isTrue();
+        esperarAVez();
         ChatModel gemini = new GeminiConfig().gemini(
                 chave,
                 System.getenv().getOrDefault("GEMINI_MODELO", "gemini-3.5-flash-lite"),

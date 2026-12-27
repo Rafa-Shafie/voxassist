@@ -134,11 +134,12 @@ class ComandoIT {
     @DisplayName("CA21 e CA22: duas cadeiras de R$ 200 cada são R$ 400, à vista ou em 4 vezes de 100")
     void calculaOTotalDasUnidades() throws Exception {
         cadastrarCenario();
-        String cadeiras = "simularCompra {'descricao': 'Duas cadeiras', 'quantidade': 2, 'valorDeCadaUm': 200";
+        String cadeiras = "simularCompra {'descricao': 'cadeiras', 'quantidade': 2, 'valorDeCadaUm': 200";
         ia.vaiChamar(cadeiras + "}");
         comando("Duas cadeiras de 200 reais cada")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.texto", containsString("Duas cadeiras, por R$ 400,00")))
+                .andExpect(jsonPath("$.texto", containsString("Entendi: 2 × cadeiras, por R$ 400,00")))
+                .andExpect(jsonPath("$.simulacao.compra.descricao").value("2 × cadeiras"))
                 .andExpect(jsonPath("$.simulacao.compra.preco").value(400.0))
                 .andExpect(jsonPath("$.simulacao.compra.parcelas").isEmpty());
 
@@ -150,11 +151,11 @@ class ComandoIT {
     }
 
     @Test
-    @DisplayName("CA23 e CA25: sem saber se o valor é de cada cadeira, pede o valor total e não simula")
+    @DisplayName("CA23, CA25 e CA27: sem saber se o valor é de cada cadeira, pede o valor total e não simula")
     void pedeOValorTotal() throws Exception {
         cadastrarCenario();
-        for (String valores : new String[] {"'parcelas': 10, 'valorDaParcela': 50", "'precoAVista': 180"}) {
-            ia.vaiChamar("simularCompra {'descricao': 'Duas cadeiras', 'quantidade': 2, " + valores + "}");
+        for (String valores : new String[] {"'parcelas': 10, 'valorDaParcela': 50", "'precoAVista': 180", "'preco': 200"}) {
+            ia.vaiChamar("simularCompra {'descricao': 'cadeiras', 'quantidade': 2, " + valores + "}");
 
             comando("Duas cadeiras, com um valor que pode ser de cada uma")
                     .andExpect(status().isOk())
@@ -167,13 +168,64 @@ class ComandoIT {
     @DisplayName("CA26: com o total na frase, a parcela de cada cadeira é aceita")
     void aceitaAParcelaDeCadaUnidade() throws Exception {
         cadastrarCenario();
-        ia.vaiChamar("simularCompra {'descricao': 'Duas cadeiras', 'quantidade': 2, 'preco': 1000, "
+        ia.vaiChamar("simularCompra {'descricao': 'cadeiras', 'quantidade': 2, 'preco': 1000, 'precoEhTotal': true, "
                 + "'parcelas': 10, 'valorDaParcela': 50}");
 
         comando("Duas cadeiras em 10 vezes de 50 reais, 1.000 no total")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.simulacao.compra.preco").value(1000.0))
                 .andExpect(jsonPath("$.simulacao.compra.parcelas").value(10));
+    }
+
+    @Test
+    @DisplayName("CA28: preço à vista de cada cadeira não é comparado com o total: pede o preço à vista total")
+    void pedeOPrecoAVistaTotal() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'cadeiras', 'quantidade': 2, 'preco': 400, 'precoEhTotal': true, "
+                + "'parcelas': 4, 'precoAVista': 180}");
+
+        comando("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto", containsString("o preço à vista total")))
+                .andExpect(jsonPath("$.simulacao").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CA32: com os dois totais, compara os R$ 400 parcelados com os R$ 360 à vista")
+    void comparaOsDoisTotais() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'cadeiras', 'quantidade': 2, 'preco': 400, 'precoEhTotal': true, "
+                + "'parcelas': 4, 'precoAVista': 360, 'precoAVistaEhTotal': true}");
+
+        comando("Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulacao.compra.preco").value(400.0))
+                .andExpect(jsonPath("$.simulacao.compra.parcelas").value(4))
+                .andExpect(jsonPath("$.simulacao.custoDeParcelar.diferenca").value(40.0));
+    }
+
+    @Test
+    @DisplayName("CA29: daqui a um ano, em janeiro de 2027, é janeiro de 2028")
+    void daquiAUmAno() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'Tablet', 'preco': 3000, "
+                + "'anosAPartirDeAgora': 1, 'mesesAPartirDeAgora': 0}");
+
+        comando("Um tablet de 3 mil daqui a um ano")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulacao.compra.mes").value("2028-01"));
+    }
+
+    @Test
+    @DisplayName("CA31: com uma unidade, a compra fica só com o nome")
+    void umaUnidade() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'cadeira', 'quantidade': 1, 'preco': 200}");
+
+        comando("Uma cadeira de 200 reais")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulacao.compra.descricao").value("cadeira"))
+                .andExpect(jsonPath("$.simulacao.compra.preco").value(200.0));
     }
 
     @Test

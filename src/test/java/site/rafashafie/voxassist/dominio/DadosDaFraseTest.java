@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -90,10 +91,10 @@ class DadosDaFraseTest {
     @DisplayName("Diz tudo o que falta, na ordem: preço, parcelas e mês")
     void dizTudoOQueFalta() {
         DadosDaFrase dados = new DadosDaFrase(
-                "TV", null, null, 3, new BigDecimal("900"), null, 2028, null, null, null, null);
+                "TV", null, null, 3, new BigDecimal("900"), null, 2028, null, null, null, null, null, null);
         DadosDaFrase semParcelas =
                 new DadosDaFrase(
-                        "TV", null, new BigDecimal("300"), null, null, null, null, null, 1, null, null);
+                        "TV", null, new BigDecimal("300"), null, null, null, null, null, 1, null, null, null, null);
 
         assertThat(dados.oQueFalta()).containsExactly("o preço", "o mês");
         assertThat(semParcelas.oQueFalta()).containsExactly("o número de parcelas", "o mês");
@@ -171,21 +172,24 @@ class DadosDaFraseTest {
 
     @ParameterizedTest
     @CsvSource(nullValues = "-", value = {
-            "2, 200, -, -, -, 400.00",
-            "3, 33.33, -, -, -, 99.99",
-            "1, 200, -, -, -, 200.00",
-            "2, 200, 400, -, -, 400.00",
-            "2, 200, -, 4, 100, 400.00",
-            "2, 200, -, 4, -, 400.00",
-            "2, -, 400, 4, 100, 400.00",
-            "2, -, 400, -, -, 400.00",
-            "2, 200, -, 4, 50, 400.00",
-            "2, -, 1000, 10, 50, 1000.00",
+            "2, 200, -, -, -, -, 400.00",
+            "3, 33.33, -, -, -, -, 99.99",
+            "1, 200, -, -, -, -, 200.00",
+            "1, -, 200, -, -, -, 200.00",
+            "2, 200, 400, -, -, -, 400.00",
+            "2, 200, 400, -, -, true, 400.00",
+            "2, 200, -, 4, 100, -, 400.00",
+            "2, 200, -, 4, -, -, 400.00",
+            "2, -, 400, 4, 100, true, 400.00",
+            "2, -, 400, -, -, true, 400.00",
+            "2, 200, -, 4, 50, -, 400.00",
+            "2, -, 1000, 10, 50, true, 1000.00",
     })
     @DisplayName("CA21, CA22 e CA26: quem multiplica a quantidade é o código")
     void calculaOTotalDasUnidades(
-            Integer quantidade, String cadaUm, String preco, Integer parcelas, String parcela, String total) {
-        DadosDaFrase dados = unidades(quantidade, cadaUm, preco, parcelas, parcela, null);
+            Integer quantidade, String cadaUm, String preco, Integer parcelas, String parcela, Boolean precoEhTotal,
+            String total) {
+        DadosDaFrase dados = unidades(quantidade, cadaUm, preco, parcelas, parcela, null, precoEhTotal, null);
 
         assertThat(dados.oQueFalta()).isEmpty();
         assertThat(dados.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais(total));
@@ -193,21 +197,88 @@ class DadosDaFraseTest {
     }
 
     @Test
-    @DisplayName("CA23, CA25 e R17: sem saber se a parcela ou o preço à vista é de cada um ou de todos, pede o total")
+    @DisplayName("CA23, CA25, CA27 e R17: sem saber se o valor é de cada um ou de todos, pede o total")
     void pedeOTotalSeForAmbiguo() {
         assertThat(unidades(2, null, null, 10, "50", null).oQueFalta()).containsExactly("o valor total");
         assertThat(unidades(2, "200", null, 4, "70", null).oQueFalta()).containsExactly("o valor total");
         assertThat(unidades(2, null, null, null, null, "180").oQueFalta()).containsExactly("o valor total");
-        assertThat(unidades(2, "200", "400", 4, null, "180").oQueFalta()).containsExactly("o valor total");
-        assertThat(unidades(2, "200", null, 4, null, "180").oQueFalta()).containsExactly("o valor total");
-        assertThat(unidades(2, "200", null, null, null, "180").oQueFalta())
-                .containsExactly("o número de parcelas", "o valor total");
+        assertThat(unidades(2, null, "200", null, null, null).oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, null, "200", 4, "50", null).oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, null, "200", null, null, null, false, null).oQueFalta())
+                .containsExactly("o valor total");
+        assertThat(comTotalDito(2, null, null, 10, "50", null).oQueFalta()).containsExactly("o valor total");
     }
 
     @Test
-    @DisplayName("R17: com o total dito, o preço à vista é o de todas as unidades")
-    void comOTotalOPrecoAVistaEDeTodas() {
-        DadosDaFrase dados = unidades(2, null, "400", 4, null, "360");
+    @DisplayName("CA28 e R17: sabendo o parcelado, mas não o preço à vista de todas, pede o preço à vista total")
+    void pedeOPrecoAVistaTotal() {
+        String falta = "o preço à vista total";
+        assertThat(comTotalDito(2, null, "400", 4, null, "180").oQueFalta()).containsExactly(falta);
+        assertThat(unidades(2, "200", null, 4, null, "180").oQueFalta()).containsExactly(falta);
+        assertThat(unidades(2, "200", "400", 4, null, "180").oQueFalta()).containsExactly(falta);
+        assertThat(comTotalDito(2, "200", "400", 4, null, "180").oQueFalta()).containsExactly(falta);
+        assertThat(unidades(2, "200", null, null, null, "180").oQueFalta())
+                .containsExactly("o número de parcelas", falta);
+        assertThat(comTotalDito(2, null, "400", null, null, "180").oQueFalta())
+                .containsExactly("o número de parcelas", falta);
+    }
+
+    @Test
+    @DisplayName("R17: o \"no total\" do preço à vista não vale para o parcelado")
+    void cadaPrecoTemOSeuTotal() {
+        assertThat(unidades(2, null, "200", 4, null, "360", null, true).oQueFalta()).containsExactly("o valor total");
+        assertThat(unidades(2, null, "200", 4, null, "180").oQueFalta())
+                .containsExactly("o valor total", "o preço à vista total");
+        assertThat(unidades(2, null, null, 4, "50", "360", null, true).oQueFalta())
+                .containsExactly("o valor total");
+    }
+
+    @Test
+    @DisplayName("R17: quem responde com o total consegue simular")
+    void aceitaARespostaComOTotal() {
+        for (DadosDaFrase soAVista : List.of(
+                comTotalDito(2, null, null, null, null, "360"),
+                unidades(2, null, null, null, null, "360", null, true),
+                comTotalDito(2, null, "360", null, null, "360"),
+                unidades(2, null, "360", null, null, "360", null, true),
+                unidades(2, null, "360", null, null, null, null, true))) {
+            assertThat(soAVista.oQueFalta()).isEmpty();
+            assertThat(soAVista.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("360.00"));
+        }
+        for (DadosDaFrase comparando : List.of(
+                unidades(2, "200", null, 4, null, "360", null, true),
+                unidades(2, null, "400", 4, null, "360", true, true),
+                unidades(2, "200", "400", 4, null, "360", true, true))) {
+            assertThat(comparando.oQueFalta()).isEmpty();
+            assertThat(comparando.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("400.00"));
+            assertThat(comparando.paraPedido(JANEIRO).precoAVista()).contains(Dinheiro.emReais("360.00"));
+        }
+    }
+
+    @Test
+    @DisplayName("CA21, CA31 e R17: a quantidade vai na descrição só com mais de uma unidade")
+    void escreveAQuantidadeNaDescricao() {
+        assertThat(unidades(2, "200", null, null, null, null).paraPedido(JANEIRO).descricao())
+                .isEqualTo("2 × cadeiras");
+        assertThat(unidades(1, "200", null, null, null, null).paraPedido(JANEIRO).descricao()).isEqualTo("cadeiras");
+        assertThat(unidades(null, null, "200", null, null, null).paraPedido(JANEIRO).descricao())
+                .isEqualTo("cadeiras");
+    }
+
+    @Test
+    @DisplayName("R5: com mais de uma unidade, descrição ausente continua sendo recusada")
+    void descricaoAusenteComQuantidade() {
+        for (String descricao : new String[] {null, " "}) {
+            DadosDaFrase dados = new DadosDaFrase(descricao, null, null, null, null, null, null, null, null,
+                    2, numero("200"), null, null);
+            recusa(() -> dados.paraPedido(JANEIRO).paraCompra(), "descricao");
+        }
+    }
+
+    @Test
+    @DisplayName("CA32 e R17: com os dois totais ditos, compara o parcelado com o preço à vista de todas")
+    void comOsDoisTotaisCompara() {
+        DadosDaFrase dados = unidades(2, null, "400", 4, null, "360", true, true);
 
         assertThat(dados.oQueFalta()).isEmpty();
         assertThat(dados.paraPedido(JANEIRO).precoAVista()).contains(Dinheiro.emReais("360.00"));
@@ -228,8 +299,8 @@ class DadosDaFraseTest {
         recusa(() -> unidades(2, "10.999", null, null, null, null).paraPedido(JANEIRO), "preco");
         recusa(() -> unidades(2, "0", null, null, null, null).paraPedido(JANEIRO).paraCompra(), "preco");
         recusa(() -> unidades(2, "200", "500", null, null, null).paraPedido(JANEIRO), "preco");
-        recusa(() -> unidades(2, null, "1000", 10, "70", null).paraPedido(JANEIRO), "preco");
-        recusa(() -> unidades(Integer.MAX_VALUE, null, "1000", 10, "999999999999", null).paraPedido(JANEIRO), "preco");
+        recusa(() -> comTotalDito(2, null, "1000", 10, "70", null).paraPedido(JANEIRO), "preco");
+        recusa(() -> comTotalDito(Integer.MAX_VALUE, null, "1000", 10, "999999999999", null).paraPedido(JANEIRO), "preco");
     }
 
     @ParameterizedTest
@@ -244,6 +315,7 @@ class DadosDaFraseTest {
             "3, -, -, 1, 2028-03",
             "8, -, 1, -, 2027-08",
             "-, -, 2, 1, 2028-07",
+            "-, -, 0, 1, 2028-05",
     })
     @DisplayName("R3 e R4: quem resolve o mês é o código")
     void resolveOMes(Integer mes, Integer ano, Integer meses, Integer anos, YearMonth esperado) {
@@ -275,24 +347,39 @@ class DadosDaFraseTest {
 
     private static DadosDaFrase frase(String descricao, String preco, String valorDaParcela, Integer parcelas) {
         return new DadosDaFrase(
-                descricao, numero(preco), numero(valorDaParcela), parcelas, null, null, null, null, null, null, null);
+                descricao, numero(preco), numero(valorDaParcela), parcelas,
+                null, null, null, null, null, null, null, null, null);
     }
 
     private static DadosDaFrase comPrecoAVista(String preco, Integer parcelas, String precoAVista) {
         return new DadosDaFrase(
                 "Computador", numero(preco), null, parcelas, numero(precoAVista),
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 
     private static DadosDaFrase unidades(
             Integer quantidade, String valorDeCadaUm, String preco, Integer parcelas, String valorDaParcela,
             String precoAVista) {
-        return new DadosDaFrase("Cadeiras", numero(preco), numero(valorDaParcela), parcelas, numero(precoAVista),
-                null, null, null, null, quantidade, numero(valorDeCadaUm));
+        return unidades(quantidade, valorDeCadaUm, preco, parcelas, valorDaParcela, precoAVista, null, null);
+    }
+
+    /** Como em "400 no total": a pessoa disse que o preço é de todas, mas não falou do preço à vista. */
+    private static DadosDaFrase comTotalDito(
+            Integer quantidade, String valorDeCadaUm, String preco, Integer parcelas, String valorDaParcela,
+            String precoAVista) {
+        return unidades(quantidade, valorDeCadaUm, preco, parcelas, valorDaParcela, precoAVista, true, null);
+    }
+
+    private static DadosDaFrase unidades(
+            Integer quantidade, String valorDeCadaUm, String preco, Integer parcelas, String valorDaParcela,
+            String precoAVista, Boolean precoEhTotal, Boolean precoAVistaEhTotal) {
+        return new DadosDaFrase("cadeiras", numero(preco), numero(valorDaParcela), parcelas, numero(precoAVista),
+                null, null, null, null, quantidade, numero(valorDeCadaUm), precoEhTotal, precoAVistaEhTotal);
     }
 
     private static DadosDaFrase quando(Integer mes, Integer ano, Integer meses, Integer anos) {
-        return new DadosDaFrase("Relógio", numero("1200"), null, null, null, mes, ano, meses, anos, null, null);
+        return new DadosDaFrase("Relógio", numero("1200"), null, null, null, mes, ano, meses, anos,
+                null, null, null, null);
     }
 
     private static BigDecimal numero(String valor) {

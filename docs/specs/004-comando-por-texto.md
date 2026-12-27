@@ -2,7 +2,8 @@
 
 - **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
-- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA26
+- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA26. Na última rodada, R4, R13 e R17 completadas, com os critérios CA27 a CA32
+- **Congelada:** depois dessa rodada, só entra erro que mostre número errado ou quebre o fluxo. O resto vai para a [lista de ideias](../ideias.md)
 
 ## Objetivo
 
@@ -19,7 +20,7 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 
 | Ferramenta | O que a IA informa | O que o código faz |
 |---|---|---|
-| Simular compra | descrição, preço, quantidade, parcelas e mês | confere os dados e faz a simulação da spec 002 |
+| Simular compra | descrição sem a quantidade, quantidade, preço, parcelas e mês | confere os dados e faz a simulação da spec 002 |
 | Consultar compras confirmadas | nada | lê as compras já confirmadas |
 
 ## Regras
@@ -29,8 +30,11 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 - **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular. Número que faz parte do nome do produto, como o 17 de "iPhone 17", não é preço.
 - **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total. Se a pessoa disser também o preço, ele precisa bater com as parcelas: o valor dito tem de ser o de uma das parcelas da divisão, em que a primeira é a maior (spec 002, R7). Vale o preço dito. Se não bater, o pedido é recusado.
 - **R17.** Em "duas cadeiras de 200 reais cada", a IA informa a quantidade, 2, e o valor de cada uma, 200, e o código calcula o total. Se a quantidade não foi dita, o código pergunta. Com mais de uma unidade, o valor da parcela ou o preço à vista pode ser de cada uma ou de todas: se não der para saber, o código pede o valor total, sem simular. Quando o total é conhecido, a parcela pode bater com ele das duas formas, e o código simula o total.
+  - **Preço sem "cada" nem "no total":** em "duas cadeiras de 200 reais", o código também pede o valor total.
+  - **Preço à vista junto com o parcelado:** cada um precisa do seu "no total". Em "ou 180 à vista", com ou sem "cada", o código pede o preço à vista total, para não comparar o preço de uma com o de todas.
+  - **Descrição:** a IA informa só o nome, "cadeiras". Com mais de uma unidade, o código escreve "2 × cadeiras" no texto e na compra. Com uma, fica só o nome.
 - **R3.** Sem forma de pagamento, a compra é à vista. Sem mês, vale o mês atual.
-- **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código.
+- **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código. "Daqui a um ano" já diz o mês: a IA informa 1 ano e 0 meses. "Ano que vem", sem mês, não diz, e o código pergunta.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
 - **R6.** A frase tem de 1 a 500 caracteres. Fora disso, é recusada sem chamar a IA.
 - **R15.** Cada frase faz uma coisa só. Se a IA chamar mais de uma ferramenta, ou a mesma mais de uma vez, nada é executado, e a resposta pede um pedido por vez.
@@ -47,7 +51,7 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 
 - **R11.** O comando por texto nunca salva nada: as duas ferramentas que a IA recebe só leem e calculam. Para confirmar, a pessoa usa o número da simulação, como hoje.
 - **R12.** O provedor recebe só a frase e as instruções. Renda, saldos, compromissos e compras confirmadas não são enviados.
-- **R13.** A chave da IA fica em variável de ambiente, nunca no repositório. A frase não vai para os logs.
+- **R13.** A chave da IA fica em variável de ambiente, nunca no repositório. A frase não vai para os logs. Quando o provedor recusa o pedido, o log mostra o código do erro, como 429, sem a frase, a mensagem do provedor nem a chave.
 - **R14.** Se a IA falhar, demorar demais, atingir o limite de uso ou estiver sem chave, a resposta explica isso. O resto da API continua funcionando.
 
 ## Critérios de aceite
@@ -76,14 +80,20 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA18 | o mesmo do CA17, sem nenhuma compra confirmada | diz que ainda não há compras confirmadas |
 | CA19 | "Quais compras já confirmei? E se eu comprar um fone de 200 reais?" | nada é executado, e a resposta pede um pedido por vez |
 | CA20 | "Uma TV de 1.000 reais em 3 vezes de 333,33" | simula R$ 1.000, com a primeira parcela de R$ 333,34 e as outras de R$ 333,33 |
-| CA21 | "Duas cadeiras de 200 reais cada" | simula R$ 400, com o total calculado pelo código |
+| CA21 | "Duas cadeiras de 200 reais cada" | simula R$ 400, com o total calculado pelo código. O texto e a compra mostram "2 × cadeiras" |
 | CA22 | "Duas cadeiras de 200 reais cada, em 4 vezes de 100" | simula R$ 400 em 4 vezes, porque as parcelas batem com o total |
 | CA23 | "Duas cadeiras em 10 vezes de 50 reais" | pede o valor total e não simula |
 | CA24 | "Um tablet de 3 mil em março de 2040" | é recusado, e a mensagem aponta o mês (spec 002, R26) |
 | CA25 | "Duas cadeiras, 180 reais à vista" | pede o valor total e não simula |
 | CA26 | "Duas cadeiras em 10 vezes de 50 reais, 1.000 no total" | simula R$ 1.000 em 10 vezes: os 50 são de cada cadeira |
+| CA27 | "Duas cadeiras de 200 reais" | pede o valor total e não simula |
+| CA28 | "Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada" | pede o preço à vista total e não simula |
+| CA32 | "Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista" | simula R$ 400 em 4 vezes e mostra que ele custa R$ 40 a mais |
+| CA29 | "Um tablet de 3 mil daqui a um ano" | simula para janeiro de 2028 |
+| CA30 | o mesmo do CA1, com o provedor recusando por limite de uso | o log mostra o código 429, sem a frase, a mensagem do provedor nem a chave |
+| CA31 | "Uma cadeira de 200 reais" | simula R$ 200, e a compra se chama "cadeira", sem "1 ×" |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13, CA16 a CA23, CA25 e CA26 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13, CA16 a CA23, CA25 a CA29, CA31 e CA32 também rodam com a IA de verdade em um teste à parte, só quando pedido e com uma pausa entre os pedidos, para respeitar o limite por minuto. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
 
 ## Escolha do provedor
 

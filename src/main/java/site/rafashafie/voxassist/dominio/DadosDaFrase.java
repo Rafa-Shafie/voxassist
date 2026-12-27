@@ -9,6 +9,7 @@ import java.util.Optional;
 /**
  * O que a IA separou da frase, sem fazer contas. Nulo quer dizer que a pessoa não disse (spec 004, R1 e R2).
  *
+ * @param descricao            só o nome, sem a quantidade: em "duas cadeiras", é "cadeiras"
  * @param preco                total a pagar na forma escolhida
  * @param valorDaParcela       em "12 vezes de 300 reais", é 300
  * @param precoAVista          só para comparar com o parcelado
@@ -18,6 +19,8 @@ import java.util.Optional;
  * @param anosAPartirDeAgora   em "março do ano que vem", é 1
  * @param quantidade           em "duas cadeiras de 200 reais cada", é 2
  * @param valorDeCadaUm        em "duas cadeiras de 200 reais cada", é 200
+ * @param precoEhTotal         verdadeiro só se a pessoa disse que o preço é de todas as unidades, como em "no total"
+ * @param precoAVistaEhTotal   o mesmo, para o preço à vista
  */
 public record DadosDaFrase(
         String descricao,
@@ -30,7 +33,9 @@ public record DadosDaFrase(
         Integer mesesAPartirDeAgora,
         Integer anosAPartirDeAgora,
         Integer quantidade,
-        BigDecimal valorDeCadaUm) {
+        BigDecimal valorDeCadaUm,
+        Boolean precoEhTotal,
+        Boolean precoAVistaEhTotal) {
 
     /** O que perguntar antes de simular, como "o preço". Vazio se já dá para simular. */
     public List<String> oQueFalta() {
@@ -52,6 +57,9 @@ public record DadosDaFrase(
         if (totalAmbiguo()) {
             falta.add("o valor total");
         }
+        if (precoAVistaAmbiguo()) {
+            falta.add("o preço à vista total");
+        }
         return List.copyOf(falta);
     }
 
@@ -60,23 +68,43 @@ public record DadosDaFrase(
         if (parcelas != null) {
             return parcelas == 0;
         }
-        boolean outroPrecoAVista = precoAVista != null
-                && (valorDeCadaUm != null || preco != null && preco.compareTo(precoAVista) != 0);
-        return valorDaParcela != null || outroPrecoAVista;
+        return valorDaParcela != null || comparaComOPrecoAVista();
     }
 
-    /** Com mais de uma unidade, a parcela ou o preço à vista pode ser de cada uma ou de todas (R17). */
+    /** Falso se o preço à vista é o único, mesmo que a IA o repita em preco. */
+    private boolean comparaComOPrecoAVista() {
+        if (precoAVista == null) {
+            return false;
+        }
+        boolean outroPreco = preco != null && (parcelas != null || preco.compareTo(precoAVista) != 0);
+        return outroPreco || valorDeCadaUm != null || valorDaParcela != null;
+    }
+
+    /** Com mais de uma unidade, um valor pode ser de cada uma ou de todas. Sem a pessoa dizer, pergunta (R17). */
     private boolean totalAmbiguo() {
         if (!variasUnidades()) {
             return false;
         }
-        if (precoAVista != null && (preco == null || valorDeCadaUm != null)) {
+        if (valorDeCadaUm != null) {
+            return preco == null && valorDaParcela != null && parcelasValidas()
+                    && !parcelaBateCom(totalDasUnidades());
+        }
+        if (preco == null && valorDaParcela != null) {
             return true;
         }
-        if (valorDaParcela == null || preco != null) {
-            return false;
-        }
-        return valorDeCadaUm == null || parcelasValidas() && !parcelaBateCom(totalDasUnidades());
+        // Com um preço só, à vista, qualquer "no total" é dele.
+        boolean umPrecoSo = parcelas == null && !comparaComOPrecoAVista();
+        boolean disseTotal = disse(precoEhTotal) || umPrecoSo && disse(precoAVistaEhTotal);
+        return (preco != null || precoAVista != null) && !disseTotal;
+    }
+
+    /** Para comparar com o parcelado, o preço à vista precisa do seu próprio "no total" (R17). */
+    private boolean precoAVistaAmbiguo() {
+        return variasUnidades() && comparaComOPrecoAVista() && !disse(precoAVistaEhTotal);
+    }
+
+    private static boolean disse(Boolean valor) {
+        return Boolean.TRUE.equals(valor);
     }
 
     private boolean variasUnidades() {
@@ -113,7 +141,14 @@ public record DadosDaFrase(
                 throw new RegraVioladaException("preco", "O preço à vista deve ser maior que zero");
             }
         }
-        return new PedidoDeCompra(descricao, total, mesDaCompra(mesAtual), Optional.ofNullable(parcelas), aVista);
+        return new PedidoDeCompra(
+                descricaoComQuantidade(), total, mesDaCompra(mesAtual), Optional.ofNullable(parcelas), aVista);
+    }
+
+    /** Quem escreve a quantidade é o código, porque a IA nem sempre a repete na descrição (R17). */
+    private String descricaoComQuantidade() {
+        boolean temDescricao = descricao != null && !descricao.isBlank();
+        return variasUnidades() && temDescricao ? quantidade + " × " + descricao : descricao;
     }
 
     /** O preço dito ou a conta das unidades ou das parcelas (R2 e R17). Nulo se só há o preço à vista. */

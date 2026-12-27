@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static site.rafashafie.voxassist.adaptador.ia.IaDeMentira.chamada;
 
+import com.google.genai.errors.ClientException;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -153,13 +154,15 @@ class AssistenteComIaTest {
         atender(IaDeMentira.chama(chamada("simularCompra", """
                 {'descricao': 'Computador', 'preco': 10990.99, 'valorDaParcela': 32.5, 'parcelas': 10,
                  'precoAVista': 0.1, 'mes': 3, 'ano': 2027, 'mesesAPartirDeAgora': 1, 'anosAPartirDeAgora': 2,
-                 'quantidade': 4, 'valorDeCadaUm': 7.5}""")));
+                 'quantidade': 4, 'valorDeCadaUm': 7.5, 'precoEhTotal': true, 'precoAVistaEhTotal': false}""")));
         atender(IaDeMentira.chama(chamada("simularCompra", "{'descricao': 'iPhone 17'}")));
 
         assertThat(ferramentas.simuladas).containsExactly(
                 new DadosDaFrase("Computador", new BigDecimal("10990.99"), new BigDecimal("32.5"), 10,
-                        new BigDecimal("0.1"), 3, 2027, 1, 2, 4, new BigDecimal("7.5")),
-                new DadosDaFrase("iPhone 17", null, null, null, null, null, null, null, null, null, null));
+                        new BigDecimal("0.1"), 3, 2027, 1, 2, 4, new BigDecimal("7.5"),
+                        true, false),
+                new DadosDaFrase(
+                        "iPhone 17", null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     @Test
@@ -192,6 +195,22 @@ class AssistenteComIaTest {
         assertThat(log.getAll())
                 .contains(IllegalStateException.class.getName())
                 .doesNotContain("tablet", "segredo da frase");
+    }
+
+    @Test
+    @DisplayName("CA30: o log mostra o código do erro do provedor, sem a frase, a mensagem nem a chave")
+    void registraOCodigoDoErro(CapturedOutput log) {
+        ClientException recusa =
+                new ClientException(429, "RESOURCE_EXHAUSTED", "limite da chave-ficticia em " + FRASE);
+
+        for (RuntimeException erro : List.of(recusa, new RuntimeException("Failed to generate content", recusa))) {
+            assertThatThrownBy(() -> atender(IaDeMentira.falha(erro))).isInstanceOf(IaIndisponivelException.class);
+        }
+
+        assertThat(log.getAll().lines().filter(linha -> linha.contains("A IA falhou")))
+                .hasSize(2)
+                .allMatch(linha -> linha.contains("429"));
+        assertThat(log.getAll()).doesNotContain("chave-ficticia", "tablet", "RESOURCE_EXHAUSTED", "Failed to");
     }
 
     private static Map<String, LogLevel> niveisDeLogDaAplicacao() throws IOException {

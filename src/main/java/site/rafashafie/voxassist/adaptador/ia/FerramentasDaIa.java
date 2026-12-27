@@ -27,9 +27,8 @@ class FerramentasDaIa {
             Preencha só o que a pessoa disse: não invente, não faça contas e omita o resto.""")
     String simularCompra(
             @ToolParam(required = false, description = """
-                    O que a pessoa quer comprar, com o nome que ela usou e a quantidade, se ela disse, como \
-                    "duas cadeiras". Número que faz parte do nome, \
-                    como o 17 de "iPhone 17", fica aqui e não é preço.""")
+                    O que a pessoa quer comprar, com o nome que ela usou e sem a quantidade: em "duas cadeiras", \
+                    é "cadeiras". Número que faz parte do nome, como o 17 de "iPhone 17", fica aqui e não é preço.""")
             String descricao,
             @ToolParam(required = false, description = """
                     Total a pagar, em reais, na forma de pagamento escolhida. "10.990" e "10 mil 990" são \
@@ -43,31 +42,40 @@ class FerramentasDaIa {
                     em quantas vezes, informe 0.""")
             Integer parcelas,
             @ToolParam(required = false, description = """
-                    Preço à vista, quando a pessoa deu também o preço parcelado. Use também para várias unidades \
-                    à vista, se ela não disse se o valor é de cada uma ou do total: em "duas cadeiras, 180 reais \
-                    à vista", é 180. Nos outros casos, use preco.""")
+                    Preço à vista, só quando a pessoa deu também o preço parcelado. Se ela deu só o preço \
+                    à vista, use preco.""")
             BigDecimal precoAVista,
             @ToolParam(required = false, description = "Mês da compra, de 1 a 12, só se a pessoa disse qual.")
             Integer mes,
             @ToolParam(required = false, description = "Ano da compra, só se a pessoa disse o ano em número.")
             Integer ano,
             @ToolParam(required = false, description = """
-                    Só quando a pessoa conta a partir de agora: "mês que vem" é 1.""")
+                    Só quando a pessoa conta a partir de agora: "mês que vem" é 1. Em "daqui a um ano", é 0.""")
             Integer mesesAPartirDeAgora,
             @ToolParam(required = false, description = """
-                    Só quando a pessoa conta a partir de agora: "ano que vem" é 1.""")
+                    Só quando a pessoa conta a partir de agora: "ano que vem" é 1, sem inventar o mês. \
+                    "Daqui a um ano" é 1, com mesesAPartirDeAgora 0.""")
             Integer anosAPartirDeAgora,
             @ToolParam(required = false, description = """
                     Quantas unidades, só se a pessoa disse. Em "duas cadeiras de 200 reais cada", é 2.""")
             Integer quantidade,
             @ToolParam(required = false, description = """
-                    Preço de cada unidade, em reais. Em "duas cadeiras de 200 reais cada", é 200, e preco fica \
-                    vazio: não multiplique.""")
-            BigDecimal valorDeCadaUm) {
+                    Preço de cada unidade, em reais, só se a pessoa disse "cada" ou "por unidade". Em "duas \
+                    cadeiras de 200 reais cada", é 200, e preco fica vazio: não multiplique. Em "duas cadeiras de \
+                    200 reais", sem "cada", use preco.""")
+            BigDecimal valorDeCadaUm,
+            @ToolParam(required = false, description = """
+                    Só para várias unidades, sobre o campo preco: true se a pessoa disse que ele é de todas \
+                    juntas, como em "400 no total" ou "tudo por 400". Em "duas cadeiras de 200 reais", omita.""")
+            Boolean precoEhTotal,
+            @ToolParam(required = false, description = """
+                    Só para várias unidades, sobre o campo precoAVista: true se a pessoa disse que ele é de todas \
+                    juntas, como em "ou 360 no total à vista". Em "ou 180 à vista" e "ou 180 à vista cada", omita.""")
+            Boolean precoAVistaEhTotal) {
         comecou = true;
         resposta = ferramentas.simularCompra(new DadosDaFrase(descricao, preco, valorDaParcela, parcelas,
                 precoAVista, mes, ano, mesesAPartirDeAgora, anosAPartirDeAgora,
-                quantidade, valorDeCadaUm));
+                quantidade, valorDeCadaUm, precoEhTotal, precoAVistaEhTotal));
         return resposta.texto();
     }
 
