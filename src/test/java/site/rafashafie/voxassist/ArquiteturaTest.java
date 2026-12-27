@@ -31,13 +31,24 @@ class ArquiteturaTest {
     }
 
     @Test
-    @DisplayName("A web e o banco não se conhecem")
+    @DisplayName("Só o adaptador da IA conhece o Spring AI")
+    void soOAdaptadorDaIaConheceOSpringAi() {
+        noClasses().that().resideOutsideOfPackage("..adaptador.ia..")
+                .should().dependOnClassesThat().resideInAnyPackage("org.springframework.ai..", "com.google.genai..")
+                .check(CLASSES);
+    }
+
+    @Test
+    @DisplayName("A web, o banco e a IA não se conhecem")
     void adaptadoresNaoSeConhecem() {
         noClasses().that().resideInAPackage("..adaptador.web..")
-                .should().dependOnClassesThat().resideInAPackage("..adaptador.banco..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adaptador.banco..", "..adaptador.ia..")
                 .check(CLASSES);
         noClasses().that().resideInAPackage("..adaptador.banco..")
-                .should().dependOnClassesThat().resideInAPackage("..adaptador.web..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adaptador.web..", "..adaptador.ia..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage("..adaptador.ia..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adaptador.web..", "..adaptador.banco..")
                 .check(CLASSES);
     }
 }

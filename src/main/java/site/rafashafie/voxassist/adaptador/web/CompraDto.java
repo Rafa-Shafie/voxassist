@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.Optional;
+import site.rafashafie.voxassist.aplicacao.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.Compra;
 import site.rafashafie.voxassist.dominio.CustoDoParcelamento;
 import site.rafashafie.voxassist.dominio.Dinheiro;
@@ -42,14 +44,28 @@ record CompraDto(
     }
 
     Compra paraDominio() {
-        return parcelas == null
-                ? Compra.aVista(descricao, Dinheiro.emReais(preco), mes)
-                : Compra.parcelada(descricao, Dinheiro.emReais(preco), mes, parcelas);
+        return paraPedido().paraDominio();
     }
 
     CustoDoParcelamento custoDoParcelamento() {
-        return parcelas == null || precoAVista == null
-                ? null
-                : new CustoDoParcelamento(Dinheiro.emReais(precoAVista), Dinheiro.emReais(preco));
+        return paraPedido().custoDoParcelamento().orElse(null);
+    }
+
+    static CompraDto de(PedidoDeCompra pedido) {
+        return new CompraDto(
+                pedido.descricao(),
+                pedido.preco().paraReais(),
+                pedido.mes(),
+                pedido.parcelas().orElse(null),
+                pedido.precoAVista().map(Dinheiro::paraReais).orElse(null));
+    }
+
+    private PedidoDeCompra paraPedido() {
+        return new PedidoDeCompra(
+                descricao,
+                Dinheiro.emReais(preco),
+                mes,
+                Optional.ofNullable(parcelas),
+                Optional.ofNullable(precoAVista).map(Dinheiro::emReais));
     }
 }

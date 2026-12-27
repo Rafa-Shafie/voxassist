@@ -22,7 +22,21 @@
         <java.version>21</java.version>
         <springdoc.version>3.3.1</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
     </properties>
+
+    <!-- Faz todas as peças do Spring AI usarem a mesma versão -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- API REST -->
@@ -66,6 +80,16 @@
             <artifactId>spring-boot-docker-compose</artifactId>
             <scope>runtime</scope>
             <optional>true</optional>
+        </dependency>
+        <!-- IA: conversa com o Gemini e chama as ferramentas. Sem o "starter", que não deixa
+             a aplicação subir sem chave -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-client-chat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-google-genai</artifactId>
         </dependency>
         <!-- Endpoint /actuator/health, que diz se a aplicação está no ar -->
         <dependency>
