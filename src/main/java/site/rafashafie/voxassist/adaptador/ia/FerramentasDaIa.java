@@ -4,9 +4,9 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import site.rafashafie.voxassist.aplicacao.DadosDaFrase;
 import site.rafashafie.voxassist.aplicacao.Ferramentas;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 
 /**
  * As ferramentas que a IA enxerga, criadas a cada frase. Repassam o pedido ao código e guardam a resposta,

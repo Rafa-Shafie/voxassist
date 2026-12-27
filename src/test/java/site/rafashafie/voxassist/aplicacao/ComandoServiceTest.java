@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import site.rafashafie.voxassist.dominio.Compra;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 

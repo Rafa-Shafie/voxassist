@@ -18,6 +18,7 @@ import site.rafashafie.voxassist.dominio.Compromisso;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.GastoVariavel;
 import site.rafashafie.voxassist.dominio.Orcamento;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.Planejamento;
 import site.rafashafie.voxassist.dominio.Renda;
 import site.rafashafie.voxassist.dominio.Saldos;
@@ -122,7 +123,7 @@ class TextosDoComandoTest {
     void saldosDesatualizados() {
         PedidoDeCompra pedido = aVista("fone", "700.00");
         SimulacaoService.Resposta resposta = new SimulacaoService.Resposta(
-                planejamento().simular(pedido.paraDominio()), Optional.of(YearMonth.of(2026, 12)));
+                planejamento().simular(pedido.paraCompra()), Optional.of(YearMonth.of(2026, 12)));
 
         assertThat(TextosDoComando.daSimulacao(pedido, resposta))
                 .endsWith("Os saldos são de dezembro de 2026 e podem estar desatualizados.");
@@ -210,7 +211,7 @@ class TextosDoComandoTest {
             planejamento = planejamento.confirmando(compra);
         }
         return TextosDoComando.daSimulacao(pedido,
-                new SimulacaoService.Resposta(planejamento.simular(pedido.paraDominio()), Optional.empty()));
+                new SimulacaoService.Resposta(planejamento.simular(pedido.paraCompra()), Optional.empty()));
     }
 
     private static PedidoDeCompra aVista(String descricao, String preco) {

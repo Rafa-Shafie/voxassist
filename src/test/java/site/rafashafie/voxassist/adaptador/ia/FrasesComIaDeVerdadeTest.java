@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import site.rafashafie.voxassist.aplicacao.DadosDaFrase;
 import site.rafashafie.voxassist.aplicacao.MaisDeUmPedidoException;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 
 /**
  * Prova que a IA de verdade entende as frases da spec 004. Usa a internet e gasta o limite, por isso só roda

@@ -2,6 +2,7 @@ package site.rafashafie.voxassist.aplicacao;
 
 import java.util.List;
 import java.util.Optional;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 
 /**
  * O que a pessoa recebe. Todo o texto é escrito pelo código (spec 004, R8).

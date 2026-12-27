@@ -2,9 +2,9 @@ package site.rafashafie.voxassist.adaptador.ia;
 
 import java.util.ArrayList;
 import java.util.List;
-import site.rafashafie.voxassist.aplicacao.DadosDaFrase;
 import site.rafashafie.voxassist.aplicacao.Ferramentas;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 
 /** Não simula nada: só guarda o que a IA separou. */
 class FerramentasDeMentira implements Ferramentas {

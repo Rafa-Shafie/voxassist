@@ -10,10 +10,10 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.Optional;
-import site.rafashafie.voxassist.aplicacao.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.Compra;
 import site.rafashafie.voxassist.dominio.CustoDoParcelamento;
 import site.rafashafie.voxassist.dominio.Dinheiro;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /**
@@ -44,7 +44,7 @@ record CompraDto(
     }
 
     Compra paraDominio() {
-        return paraPedido().paraDominio();
+        return paraPedido().paraCompra();
     }
 
     CustoDoParcelamento custoDoParcelamento() {

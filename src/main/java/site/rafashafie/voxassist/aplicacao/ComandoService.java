@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /** Atende uma frase: confere o tamanho, deixa a IA escolher a ferramenta e devolve a resposta dela. */
@@ -48,7 +50,7 @@ public class ComandoService {
                 return RespostaDoComando.soTexto(TextosDoComando.doQueFalta(falta));
             }
             PedidoDeCompra pedido = dados.paraPedido(YearMonth.now(relogio));
-            SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraDominio());
+            SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraCompra());
             return RespostaDoComando.comSimulacao(
                     TextosDoComando.daSimulacao(pedido, resposta), pedido, resposta);
         }

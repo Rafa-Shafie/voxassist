@@ -30,11 +30,11 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
-import site.rafashafie.voxassist.aplicacao.DadosDaFrase;
 import site.rafashafie.voxassist.aplicacao.IaIndisponivelException;
 import site.rafashafie.voxassist.aplicacao.MaisDeUmPedidoException;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 import site.rafashafie.voxassist.aplicacao.SituacaoIncompletaException;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 @ExtendWith(OutputCaptureExtension.class)

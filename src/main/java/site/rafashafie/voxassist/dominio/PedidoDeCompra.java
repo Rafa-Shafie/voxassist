@@ -1,10 +1,7 @@
-package site.rafashafie.voxassist.aplicacao;
+package site.rafashafie.voxassist.dominio;
 
 import java.time.YearMonth;
 import java.util.Optional;
-import site.rafashafie.voxassist.dominio.Compra;
-import site.rafashafie.voxassist.dominio.CustoDoParcelamento;
-import site.rafashafie.voxassist.dominio.Dinheiro;
 
 /**
  * Uma compra como a pessoa descreve, com o mês já resolvido.
@@ -20,7 +17,7 @@ public record PedidoDeCompra(
         Optional<Integer> parcelas,
         Optional<Dinheiro> precoAVista) {
 
-    public Compra paraDominio() {
+    public Compra paraCompra() {
         return parcelas
                 .map(vezes -> Compra.parcelada(descricao, preco, mes, vezes))
                 .orElseGet(() -> Compra.aVista(descricao, preco, mes));

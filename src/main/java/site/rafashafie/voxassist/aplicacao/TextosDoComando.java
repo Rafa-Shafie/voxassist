@@ -13,6 +13,7 @@ import site.rafashafie.voxassist.dominio.Compra;
 import site.rafashafie.voxassist.dominio.CustoDoParcelamento;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.MesProjetado;
+import site.rafashafie.voxassist.dominio.PedidoDeCompra;
 import site.rafashafie.voxassist.dominio.Resultado;
 import site.rafashafie.voxassist.dominio.Simulacao;
 

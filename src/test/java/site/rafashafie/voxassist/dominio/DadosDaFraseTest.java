@@ -1,4 +1,4 @@
-package site.rafashafie.voxassist.aplicacao;
+package site.rafashafie.voxassist.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,9 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import site.rafashafie.voxassist.dominio.Compra;
-import site.rafashafie.voxassist.dominio.Dinheiro;
-import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /** O que o código faz com o que a IA separou da frase (spec 004). Valores fictícios. */
 class DadosDaFraseTest {
@@ -65,7 +62,7 @@ class DadosDaFraseTest {
         DadosDaFrase dados = frase("Fone", preco, null, null);
 
         assertThat(dados.oQueFalta()).isEmpty();
-        recusa(() -> dados.paraPedido(JANEIRO).paraDominio(), "preco");
+        recusa(() -> dados.paraPedido(JANEIRO).paraCompra(), "preco");
     }
 
     @ParameterizedTest
@@ -123,7 +120,7 @@ class DadosDaFraseTest {
     @Test
     @DisplayName("Uma parcela informada continua sendo compra parcelada, como no pedido comum")
     void umaParcelaEParcelada() {
-        Compra compra = frase("TV", "300", null, 1).paraPedido(JANEIRO).paraDominio();
+        Compra compra = frase("TV", "300", null, 1).paraPedido(JANEIRO).paraCompra();
 
         assertThat(compra.primeiroPagamento()).isEqualTo(YearMonth.of(2027, 2));
     }

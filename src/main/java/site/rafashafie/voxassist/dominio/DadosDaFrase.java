@@ -1,13 +1,10 @@
-package site.rafashafie.voxassist.aplicacao;
+package site.rafashafie.voxassist.dominio;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import site.rafashafie.voxassist.dominio.Compra;
-import site.rafashafie.voxassist.dominio.Dinheiro;
-import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /**
  * O que a IA separou da frase, sem fazer contas. Nulo quer dizer que a pessoa não disse (spec 004, R1 e R2).
