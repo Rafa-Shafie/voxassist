@@ -4,7 +4,11 @@ API de orçamento por voz que responde: **"o que acontece com o meu dinheiro se 
 
 Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA só entende o pedido; quem calcula e responde é o código.
 
-> **Em construção.** Já dá para cadastrar os dados, simular e confirmar compras pela API, e simular ou consultar compras escrevendo uma frase comum, com IA. O áudio ainda não está pronto.
+Já dá para cadastrar os dados, simular e confirmar compras pela API, e simular ou consultar compras escrevendo ou falando uma frase comum. A resposta pode vir também em voz.
+
+## O que este projeto acrescenta
+
+A melhoria sobre o desafio é simular o efeito de uma compra nos próximos meses. Todos os números são calculados pelo código. A IA só transcreve o áudio, escolhe a ferramenta e lê a resposta em voz alta. Ela nunca calcula nem salva.
 
 ## Como executar
 
@@ -28,7 +32,7 @@ Com a aplicação no ar, abra <http://localhost:8080/swagger-ui.html> para ver e
 6. `PUT /compras/{simulacaoId}`: use o `id` e a `compra` que a simulação devolveu. Repetir o pedido não cria outra compra.
 7. `POST /comandos`: `{"frase": "E se eu comprar um tablet de 3 mil reais?"}`. Precisa da chave da IA, explicada abaixo.
 
-### Comando por texto com IA
+### Configurar a IA
 
 O `POST /comandos` recebe uma frase comum e responde com a simulação ou a consulta de compras confirmadas. A IA é o Google Gemini.
 
@@ -39,9 +43,58 @@ O `POST /comandos` recebe uma frase comum e responde com a simulação ou a cons
 
 Nunca coloque a chave em um arquivo do projeto.
 
-- Sem a chave, tudo continua funcionando, menos o `/comandos`, que avisa que a IA está indisponível.
-- Variável opcional: `GEMINI_MODELO` troca o modelo. O padrão é `gemini-3.5-flash-lite`.
-- **Atenção:** no uso gratuito, o Google pode usar o que é enviado, e pessoas podem ler. Use só dados fictícios. O Gemini recebe só a frase e as instruções, nunca renda, saldos ou compras.
+- Sem a chave, tudo continua funcionando, menos o `/comandos` e o `/comandos/audio`, que avisam que a IA está indisponível.
+- Variáveis opcionais:
+  - `GEMINI_MODELO` troca o modelo do comando por texto. O padrão é `gemini-3.5-flash-lite`.
+  - `GEMINI_MODELO_TRANSCRICAO` troca o modelo que transcreve o áudio. O padrão é `gemini-3.5-transcribe`.
+  - `GEMINI_MODELO_VOZ` troca o modelo que fala a resposta. O padrão é `gemini-3.8-flash-lite-tts`.
+- **Atenção:** no uso gratuito, o Google pode usar o que é enviado, e pessoas podem ler. Use só dados fictícios.
+  - No comando por texto, o Gemini recebe só a frase e as instruções.
+  - No comando por voz, o Gemini recebe também o áudio e, se você pedir voz, o texto da resposta. Esse texto traz valores da simulação, quanto resta da reserva ou as compras confirmadas. Renda, compromissos e o resto do cadastro não são enviados.
+- Uma gravação da sua voz é um dado pessoal. Para testar, prefira uma voz gerada por computador e valores fictícios.
+
+### Testar o fluxo principal, do áudio à resposta
+
+1. Cadastre os dados do "Teste rápido" (passos 1 a 4).
+2. Tenha um arquivo de áudio com a frase "E se eu comprar um tablet de 3 mil reais?". Aceita WAV, MP3, M4A, OGG, WebM ou FLAC, até 10 MB. O teste da voz com a IA de verdade (abaixo) cria um em `target/voz/tablet.wav`, com voz de computador.
+3. Envie o áudio e peça a resposta falada, com a aplicação no ar. Dois blocos:
+
+   Windows (PowerShell):
+
+   ```powershell
+   curl.exe -s -F "audio=@target/voz/tablet.wav" "http://localhost:8080/comandos/audio?voz=true" -o target/resposta.json
+   $resposta = Get-Content target/resposta.json -Raw -Encoding utf8 | ConvertFrom-Json
+   $resposta.frase
+   $resposta.texto
+   [IO.File]::WriteAllBytes("$PWD/target/resposta.wav", [Convert]::FromBase64String($resposta.audio))
+   Invoke-Item target/resposta.wav
+   ```
+
+   Linux e macOS (precisa do jq):
+
+   ```bash
+   curl -s -F "audio=@target/voz/tablet.wav" "http://localhost:8080/comandos/audio?voz=true" -o target/resposta.json
+   jq -r '.frase, .texto' target/resposta.json
+   jq -r .audio target/resposta.json | base64 --decode > target/resposta.wav
+   ```
+
+4. Veja os campos da resposta:
+
+   | Campo | O que traz |
+   |---|---|
+   | `frase` | A frase transcrita, para você notar um erro. |
+   | `texto` | A resposta em texto. Se só a voz falhar, termina com um aviso. |
+   | `simulacao` | A simulação, igual à do `/comandos`. |
+   | `compras` | As compras confirmadas, igual ao `/comandos`. |
+   | `audio` | A resposta falada, em WAV, codificada em Base64. Vazio se a voz não foi pedida ou se ela falhar. |
+
+Notas:
+
+- Sem `voz=true`, volta só o texto, e nada é falado.
+- Se só a voz falhar, o texto chega com um aviso.
+- Nenhum áudio é guardado.
+- Cada comando por voz gasta de dois a três pedidos do limite gratuito.
+- Nada é salvo por voz.
 
 Os testes automáticos usam uma IA falsa. Para testar as frases com a IA de verdade, com a chave configurada:
 
@@ -57,12 +110,27 @@ No Windows:
 
 Esse teste gasta do limite de uso.
 
+O teste da voz com a IA de verdade é o mesmo comando, com `VozComIaDeVerdadeTest` no lugar de `FrasesComIaDeVerdadeTest`:
+
+```
+./mvnw test -Dtest=VozComIaDeVerdadeTest -Dia.real=true
+```
+
+No Windows:
+
+```
+.\mvnw.cmd test "-Dtest=VozComIaDeVerdadeTest" "-Dia.real=true"
+```
+
+Ele salva os áudios em `target/voz`. Esse teste também gasta do limite de uso.
+
 Não há login nesta versão. Por isso, a aplicação só aceita acesso do próprio computador.
 
 ## Como o projeto é feito
 
 Cada funcionalidade começa por uma spec, que descreve o comportamento e os critérios de aceite. Os critérios viram testes.
 
+- [Spec 005: comando por voz](docs/specs/005-comando-por-voz.md)
 - [Spec 004: comando por texto com IA](docs/specs/004-comando-por-texto.md)
 - [Spec 003: cadastrar a situação financeira](docs/specs/003-cadastrar-situacao-financeira.md)
 - [Spec 002: simular uma compra](docs/specs/002-simular-compra.md)
@@ -74,13 +142,17 @@ A arquitetura é hexagonal, e testes falham se uma parte passar a depender de ou
 |---|---|
 | `dominio` | As regras e os cálculos, em Java puro |
 | `aplicacao` | Os casos de uso e as portas, que dizem o que eles precisam do mundo de fora |
-| `adaptador.web` | Recebe e responde JSON |
+| `adaptador.web` | Recebe os pedidos e o áudio e responde JSON |
 | `adaptador.banco` | Guarda os dados no PostgreSQL |
-| `adaptador.ia` | Entrega a frase à IA e executa a ferramenta que ela escolher |
+| `adaptador.ia` | Entrega o áudio, a frase e o texto a falar à IA e executa a ferramenta que ela escolher |
 
 ## Tecnologias
 
 Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, Flyway, springdoc-openapi, Spring AI, Google Gemini, Docker Compose, Maven, JUnit, Testcontainers e ArchUnit.
+
+## O que aprendi
+
+<!-- Rafael escreve esta parte antes da entrega. -->
 
 ## Origem
 
