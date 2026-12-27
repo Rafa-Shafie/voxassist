@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import site.rafashafie.voxassist.dominio.Aporte;
 import site.rafashafie.voxassist.dominio.Compra;
 import site.rafashafie.voxassist.dominio.Compromisso;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.GastoVariavel;
 import site.rafashafie.voxassist.dominio.Orcamento;
@@ -25,6 +26,10 @@ import site.rafashafie.voxassist.dominio.Saldos;
 
 /** Textos do comando (spec 004), no cenário fictício da spec 002. */
 class TextosDoComandoTest {
+
+    /** Sem quantidade, só o pedido importa para o texto. */
+    private static final DadosDaFrase UMA_UNIDADE =
+            new DadosDaFrase(null, null, null, null, null, null, null, null, null, null, null);
 
     private static final YearMonth JANEIRO = YearMonth.of(2027, 1);
 
@@ -135,7 +140,7 @@ class TextosDoComandoTest {
         SimulacaoService.Resposta resposta = new SimulacaoService.Resposta(
                 planejamento().simular(pedido.paraCompra()), Optional.of(YearMonth.of(2026, 12)));
 
-        assertThat(TextosDoComando.daSimulacao(pedido, resposta))
+        assertThat(TextosDoComando.daSimulacao(UMA_UNIDADE, pedido, resposta))
                 .endsWith("Os saldos são de dezembro de 2026 e podem estar desatualizados.");
     }
 
@@ -220,7 +225,7 @@ class TextosDoComandoTest {
         for (Compra compra : confirmadas) {
             planejamento = planejamento.confirmando(compra);
         }
-        return TextosDoComando.daSimulacao(pedido,
+        return TextosDoComando.daSimulacao(UMA_UNIDADE, pedido,
                 new SimulacaoService.Resposta(planejamento.simular(pedido.paraCompra()), Optional.empty()));
     }
 

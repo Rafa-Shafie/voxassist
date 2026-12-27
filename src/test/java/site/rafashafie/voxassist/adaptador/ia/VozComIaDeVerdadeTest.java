@@ -68,10 +68,11 @@ class VozComIaDeVerdadeTest {
         Path arquivo = Files.write(Files.createDirectories(PASTA).resolve(nome + ".wav"), audio);
         WavDeFala wav = WavDeFala.ler(audio);
         System.out.printf("%nÁudio: %s (%s)%n", arquivo.toAbsolutePath(), wav);
-        wav.conferir();
 
+        // Transcreve antes de conferir o som, para um problema não esconder o outro
         String transcrita = transcrever(audio);
         System.out.printf("Falado: %s%nTranscrito: %s%n", frase, transcrita);
+        wav.conferir();
         assertThat(transcrita).as("transcrição").isNotBlank();
 
         FerramentasDeMentira ferramentas = new FerramentasDeMentira();
@@ -79,6 +80,7 @@ class VozComIaDeVerdadeTest {
         var modelos = new StaticListableBeanFactory(Map.of("gemini", gemini)).getBeanProvider(ChatModel.class);
         new AssistenteComIa(modelos).atender(transcrita, ferramentas);
         assertThat(ferramentas.simuladas).as("simulação pedida a partir de: %s", transcrita).hasSize(1);
+        System.out.printf("Dados: %s%n", ferramentas.simuladas.getFirst());
         return ferramentas.simuladas.getFirst();
     }
 
@@ -88,16 +90,21 @@ class VozComIaDeVerdadeTest {
     }
 
     private static byte[] falar(String frase) {
-        return GoogleGenAiTextToSpeechModel.builder()
+        // PCM faz o Spring AI devolver o que recebeu. As opções vão no pedido: só no modelo, ele ignora o PCM
+        GoogleGenAiAudioSpeechOptions opcoes = GoogleGenAiAudioSpeechOptions.builder()
+                .model(VOZ)
+                .audioEncoding(GoogleGenAiAudioSpeechOptions.AudioEncoding.PCM)
+                .build();
+        byte[] audio = GoogleGenAiTextToSpeechModel.builder()
                 .connectionDetails(GoogleGenAiTextToSpeechConnectionDetails.builder()
                         .genAiClient(cliente(Duration.ofSeconds(40)))
                         .build())
-                .options(GoogleGenAiAudioSpeechOptions.builder().model(VOZ).build())
                 .retryTemplate(semRepetir())
                 .build()
-                .call(new TextToSpeechPrompt(frase))
+                .call(new TextToSpeechPrompt(frase, opcoes))
                 .getResult()
                 .getOutput();
+        return CabecalhoWav.garantir(audio);
     }
 
     private static String transcrever(byte[] audio) {

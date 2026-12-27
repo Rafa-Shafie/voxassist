@@ -11,6 +11,8 @@ import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import site.rafashafie.voxassist.aplicacao.MaisDeUmPedidoException;
@@ -18,6 +20,7 @@ import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.PedidoDeCompra;
+import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
 /**
  * Prova que a IA de verdade entende as frases da spec 004. Usa a internet e gasta o limite, por isso só roda
@@ -31,6 +34,13 @@ class FrasesComIaDeVerdadeTest {
     private static long proximoPedido = System.nanoTime();
 
     private final FerramentasDeMentira ferramentas = new FerramentasDeMentira();
+    private final StringBuilder recebidos = new StringBuilder();
+
+    /** Ao falhar, mostra tudo o que a IA informou, e não só o campo errado. */
+    @RegisterExtension
+    final TestExecutionExceptionHandler mostraOsDados = (contexto, erro) -> {
+        throw new AssertionError(erro.getMessage() + recebidos, erro);
+    };
 
     @Test
     @DisplayName("CA1: tablet de 3 mil à vista, sem mês")
@@ -74,7 +84,7 @@ class FrasesComIaDeVerdadeTest {
         assertThat(dados.parcelas()).isEqualTo(12);
         assertThat(dados.valorDaParcela()).isEqualByComparingTo("300");
         assertThat(dados)
-                .extracting(DadosDaFrase::preco, DadosDaFrase::precoAVista, DadosDaFrase::valorDeCadaUm)
+                .extracting(DadosDaFrase::preco, DadosDaFrase::precoAVista, DadosDaFrase::totalDito)
                 .containsOnlyNulls();
         assertThat(dados.oQueFalta()).isEmpty();
         semData(dados);
@@ -94,68 +104,85 @@ class FrasesComIaDeVerdadeTest {
     }
 
     @Test
-    @DisplayName("CA21 e CA22: a IA informa a quantidade e o valor de cada um, sem multiplicar")
-    void quantidade() {
-        DadosDaFrase aVista = simulada("Duas cadeiras de 200 reais cada");
-        ferramentas.simuladas.clear();
-        DadosDaFrase parcelada = simulada("Duas cadeiras de 200 reais cada, em 4 vezes de 100");
+    @DisplayName("CA21, CA22 e CA27: 200 é o preço de cada cadeira, com ou sem \"cada\"")
+    void precoDeCadaUnidade() {
+        for (String frase : new String[] {
+            "Duas cadeiras de 200 reais cada",
+            "Duas cadeiras de 200 reais",
+            "Duas cadeiras de 200 reais cada, em 4 vezes de 100"}) {
+            PedidoDeCompra pedido = pedido(frase);
 
-        for (DadosDaFrase dados : new DadosDaFrase[] {aVista, parcelada}) {
-            assertThat(dados.descricao()).isEqualToIgnoringCase("cadeiras");
-            assertThat(dados.paraPedido(YearMonth.of(2027, 1)).descricao()).isEqualToIgnoringCase("2 × cadeiras");
-            assertThat(dados.quantidade()).isEqualTo(2);
-            assertThat(dados.valorDeCadaUm()).isEqualByComparingTo("200");
-            assertThat(dados.preco()).isNull();
-            assertThat(dados.oQueFalta()).isEmpty();
-            semData(dados);
+            semData(ferramentas.simuladas.getFirst());
+            // R2: quem multiplica é o código
+            assertThat(ferramentas.simuladas.getFirst().totalDito()).isNull();
+            assertThat(pedido.descricao()).isEqualToIgnoringCase("2 × cadeiras");
+            assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("400.00"));
+            assertThat(ferramentas.simuladas.getFirst().precoDeCadaUnidade()).contains(Dinheiro.emReais("200.00"));
+            assertThat(pedido.parcelas()).isEqualTo(frase.contains("vezes") ? Optional.of(4) : Optional.empty());
         }
-        semParcelas(aVista);
-        assertThat(parcelada.parcelas()).isEqualTo(4);
-        assertThat(parcelada.valorDaParcela()).isEqualByComparingTo("100");
-        assertThat(parcelada.precoAVista()).isNull();
     }
 
     @Test
-    @DisplayName("CA23, CA25 e CA27: quantidade com um valor que pode ser de cada unidade")
-    void quantidadeAmbigua() {
-        assertThat(simulada("Duas cadeiras em 10 vezes de 50 reais").oQueFalta()).containsExactly("o valor total");
-        ferramentas.simuladas.clear();
-        assertThat(simulada("Duas cadeiras, 180 reais à vista").oQueFalta()).containsExactly("o valor total");
-        ferramentas.simuladas.clear();
-        assertThat(simulada("Duas cadeiras de 200 reais").oQueFalta()).containsExactly("o valor total");
+    @DisplayName("CA23: a parcela é da compra inteira")
+    void parcelaDaCompraInteira() {
+        PedidoDeCompra pedido = pedido("Duas cadeiras em 10 vezes de 50 reais");
+
+        semData(ferramentas.simuladas.getFirst());
+        assertThat(ferramentas.simuladas.getFirst().totalDito()).isNull();
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("500.00"));
+        assertThat(pedido.parcelas()).contains(10);
     }
 
     @Test
-    @DisplayName("CA28: preço à vista de cada unidade")
+    @DisplayName("CA25: preço à vista de várias unidades")
     void precoAVistaDeCadaUnidade() {
-        DadosDaFrase dados = simulada("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada");
+        PedidoDeCompra pedido = pedido("Duas cadeiras, 180 reais à vista");
 
-        assertThat(dados.oQueFalta()).containsExactly("o preço à vista total");
-        assertThat(dados.preco()).isEqualByComparingTo("400");
-        assertThat(dados.parcelas()).isEqualTo(4);
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("360.00"));
+        assertThat(pedido.parcelas()).isEmpty();
     }
 
     @Test
-    @DisplayName("CA32 e R17: a resposta às perguntas do código é entendida")
-    void respostaComOsTotais() {
-        DadosDaFrase soAVista = simulada("Duas cadeiras, 360 reais no total à vista");
-        assertThat(soAVista.oQueFalta()).isEmpty();
-        assertThat(soAVista.paraPedido(YearMonth.of(2027, 1)).preco()).isEqualTo(Dinheiro.emReais("360.00"));
+    @DisplayName("CA26: as parcelas não batem com o total dito")
+    void parcelasQueNaoBatem() {
+        assertThatThrownBy(() -> pedido("Duas cadeiras em 10 vezes de 50 reais, 1.000 no total"))
+                .isInstanceOf(RegraVioladaException.class)
+                .hasMessageContaining("não batem");
+    }
+
+    @Test
+    @DisplayName("CA28 e CA32: o total dito não é multiplicado")
+    void totalDito() {
+        assertThat(pedido("Duas cadeiras por 400 reais no total").preco()).isEqualTo(Dinheiro.emReais("400.00"));
+
+        PedidoDeCompra parcelado = pedido("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada");
+        assertThat(parcelado.preco()).isEqualTo(Dinheiro.emReais("400.00"));
+        assertThat(parcelado.parcelas()).contains(4);
+        assertThat(ferramentas.simuladas.getFirst().ignoraOPrecoAVista()).isTrue();
+    }
+
+    @Test
+    @DisplayName("CA33: o \"no total\" do preço à vista vale só para ele")
+    void totalDoPrecoAVista() {
+        PedidoDeCompra computador = pedido("Computador de 12 mil em 10 vezes, ou 10.990 no total à vista");
+        assertThat(computador.preco()).isEqualTo(Dinheiro.emReais("12000.00"));
+        assertThat(computador.precoAVista()).contains(Dinheiro.emReais("10990.00"));
+
+        PedidoDeCompra cadeiras =
+                pedido("Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista");
+        assertThat(cadeiras.preco()).isEqualTo(Dinheiro.emReais("400.00"));
+        assertThat(cadeiras.parcelas()).contains(4);
+    }
+
+    @Test
+    @DisplayName("CA29: daqui a um ano já diz o mês; ano que vem, não")
+    void daquiAUmAno() {
+        PedidoDeCompra pedido = pedido("Um tablet de 3 mil daqui a um ano");
+        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("3000.00"));
+        assertThat(pedido.mes()).isEqualTo(YearMonth.of(2028, 1));
+
         ferramentas.simuladas.clear();
-
-        DadosDaFrase osDois = simulada("Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista");
-        assertThat(osDois.oQueFalta()).isEmpty();
-        PedidoDeCompra pedido = osDois.paraPedido(YearMonth.of(2027, 1));
-        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("400.00"));
-        assertThat(pedido.parcelas()).contains(4);
-        assertThat(pedido.precoAVista()).contains(Dinheiro.emReais("360.00"));
-    }
-
-    @Test
-    @DisplayName("R17: o \"no total\" do preço à vista não vale para o parcelado")
-    void totalSoDoPrecoAVista() {
-        assertThat(simulada("Duas cadeiras de 200 reais em 4 vezes, ou 360 no total à vista").oQueFalta())
-                .containsExactly("o valor total");
+        assertThat(simulada("Um tablet de 3 mil no ano que vem").oQueFalta()).containsExactly("o mês");
     }
 
     @Test
@@ -168,31 +195,6 @@ class FrasesComIaDeVerdadeTest {
         assertThat(pedido.descricao()).isEqualToIgnoringCase("cadeira");
         assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("200.00"));
         semParcelas(dados);
-        semData(dados);
-    }
-
-    @Test
-    @DisplayName("CA29: daqui a um ano já diz o mês; ano que vem, não")
-    void daquiAUmAno() {
-        DadosDaFrase dados = simulada("Um tablet de 3 mil daqui a um ano");
-
-        assertThat(dados.oQueFalta()).isEmpty();
-        assertThat(dados.preco()).isEqualByComparingTo("3000");
-        assertThat(dados.paraPedido(YearMonth.of(2027, 1)).mes()).isEqualTo(YearMonth.of(2028, 1));
-        ferramentas.simuladas.clear();
-        assertThat(simulada("Um tablet de 3 mil no ano que vem").oQueFalta()).containsExactly("o mês");
-    }
-
-    @Test
-    @DisplayName("CA26: quantidade, parcela de cada unidade e total")
-    void quantidadeComTotal() {
-        DadosDaFrase dados = simulada("Duas cadeiras em 10 vezes de 50 reais, 1.000 no total");
-
-        assertThat(dados.oQueFalta()).isEmpty();
-        assertThat(dados.preco()).isEqualByComparingTo("1000");
-        assertThat(dados.quantidade()).isEqualTo(2);
-        assertThat(dados.parcelas()).isEqualTo(10);
-        assertThat(dados.valorDaParcela()).isEqualByComparingTo("50");
         semData(dados);
     }
 
@@ -281,6 +283,14 @@ class FrasesComIaDeVerdadeTest {
         maisDeUmPedido("Quais compras já confirmei? E se eu comprar um fone de 200 reais?");
     }
 
+    /** O que seria simulado em janeiro de 2027, sem nada a perguntar. */
+    private PedidoDeCompra pedido(String frase) {
+        ferramentas.simuladas.clear();
+        DadosDaFrase dados = simulada(frase);
+        assertThat(dados.oQueFalta()).isEmpty();
+        return dados.paraPedido(YearMonth.of(2027, 1));
+    }
+
     private DadosDaFrase simulada(String frase) {
         atender(frase);
         assertThat(ferramentas.consultas).isZero();
@@ -314,7 +324,7 @@ class FrasesComIaDeVerdadeTest {
     private static void semNenhumPreco(DadosDaFrase dados) {
         assertThat(dados)
                 .extracting(DadosDaFrase::preco, DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista,
-                        DadosDaFrase::valorDeCadaUm)
+                        DadosDaFrase::totalDito)
                 .containsOnlyNulls();
     }
 
@@ -336,6 +346,11 @@ class FrasesComIaDeVerdadeTest {
                 System.getenv().getOrDefault("GEMINI_MODELO", "gemini-3.5-flash-lite"),
                 Duration.ofSeconds(20));
         var modelos = new StaticListableBeanFactory(Map.of("gemini", gemini)).getBeanProvider(ChatModel.class);
-        return new AssistenteComIa(modelos).atender(frase, ferramentas);
+        try {
+            return new AssistenteComIa(modelos).atender(frase, ferramentas);
+        } finally {
+            recebidos.append("%n  Frase: %s%n  Simulações: %s%n  Consultas: %d"
+                    .formatted(frase, ferramentas.simuladas, ferramentas.consultas));
+        }
     }
 }

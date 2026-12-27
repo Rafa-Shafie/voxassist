@@ -64,6 +64,16 @@ class WavDeFalaTest {
     }
 
     @Test
+    @DisplayName("Bloco que não é som, tocado no final, é recusado")
+    void recusaRuidoNoFinal() throws IOException {
+        int inicioDoRuido = TAXA * 2 - TAXA * 16 / 100;
+        byte[] comRuido = wav(
+                som(i -> i < inicioDoRuido ? tomComPausas(i) : SORTEIO.nextInt(-10_000, 10_000)), TAXA);
+
+        recusa(comRuido, "pedaços de ruído no final");
+    }
+
+    @Test
     @DisplayName("Outra velocidade, silêncio ou arquivo que não é WAV é recusado")
     void recusaOutroFormato() throws IOException {
         recusa(wav(som(WavDeFalaTest::tomComPausas), 16_000), "amostras por segundo");

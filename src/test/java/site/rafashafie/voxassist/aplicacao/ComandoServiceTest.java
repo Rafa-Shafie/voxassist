@@ -73,7 +73,7 @@ class ComandoServiceTest {
     @DisplayName("CA9: um fone de zero reais é recusado apontando o preço, sem simular")
     void recusaPrecoZero() {
         aIaPedeSimulacao(new DadosDaFrase(
-                "Fone", BigDecimal.ZERO, null, null, null, null, null, null, null, null, null, null, null));
+                "Fone", BigDecimal.ZERO, null, null, null, null, null, null, null, null, null));
 
         assertThatThrownBy(() -> comandos.executar("Um fone de zero reais"))
                 .isInstanceOfSatisfying(RegraVioladaException.class,
@@ -85,8 +85,7 @@ class ComandoServiceTest {
     @DisplayName("CA3: a simulação recebe R$ 3.600 em 12 vezes")
     void simulaOTotalCalculado() {
         conferirCompraSimulada(
-                new DadosDaFrase(
-                        "TV", null, new BigDecimal("300"), 12, null, null, null, null, null, null, null, null, null),
+                new DadosDaFrase("TV", null, new BigDecimal("300"), 12, null, null, null, null, null, null, null),
                 Compra.parcelada("TV", Dinheiro.emReais("3600.00"), JANEIRO, 12));
     }
 
@@ -95,7 +94,7 @@ class ComandoServiceTest {
     void simulaNoMesPedido() {
         conferirCompraSimulada(
                 new DadosDaFrase(
-                        "Relógio", new BigDecimal("1200"), null, null, null, 3, null, null, null, null, null, null, null),
+                        "Relógio", new BigDecimal("1200"), null, null, null, 3, null, null, null, null, null),
                 Compra.aVista("Relógio", Dinheiro.emReais("1200.00"), YearMonth.of(2027, 3)));
     }
 

@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Optional;
 import site.rafashafie.voxassist.dominio.Compra;
 import site.rafashafie.voxassist.dominio.CustoDoParcelamento;
+import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.Dinheiro;
 import site.rafashafie.voxassist.dominio.MesProjetado;
 import site.rafashafie.voxassist.dominio.PedidoDeCompra;
@@ -26,11 +27,11 @@ final class TextosDoComando {
     private TextosDoComando() {
     }
 
-    static String daSimulacao(PedidoDeCompra pedido, SimulacaoService.Resposta resposta) {
+    static String daSimulacao(DadosDaFrase dados, PedidoDeCompra pedido, SimulacaoService.Resposta resposta) {
         Simulacao simulacao = resposta.simulacao();
         List<String> frases = new ArrayList<>();
 
-        frases.add(oQueFoiEntendido(pedido, simulacao.compra()));
+        frases.add(oQueFoiEntendido(dados, pedido, simulacao.compra()));
         frases.add(resultado(simulacao));
         frases.addAll(usoDaReserva(simulacao));
         primeiroMesSemReserva(simulacao).ifPresent(frases::add);
@@ -41,6 +42,9 @@ final class TextosDoComando {
         }
         corteNecessario(simulacao).ifPresent(frases::add);
         pedido.custoDoParcelamento().map(TextosDoComando::custoDeParcelar).ifPresent(frases::add);
+        if (dados.ignoraOPrecoAVista()) {
+            frases.add("Com mais de uma unidade, não comparo o parcelado com o preço à vista.");
+        }
         resposta.saldosDesatualizadosDesde()
                 .map(desde -> "Os saldos são de " + mes(desde) + " e podem estar desatualizados.")
                 .ifPresent(frases::add);
@@ -74,8 +78,9 @@ final class TextosDoComando {
                 + "e envie a compra que a simulação devolveu.";
     }
 
-    private static String oQueFoiEntendido(PedidoDeCompra pedido, Compra compra) {
-        String inicio = "Entendi: " + pedido.descricao() + ", por " + reais(compra.total());
+    private static String oQueFoiEntendido(DadosDaFrase dados, PedidoDeCompra pedido, Compra compra) {
+        String cada = dados.precoDeCadaUnidade().map(preco -> ", de " + reais(preco) + " cada").orElse("");
+        String inicio = "Entendi: " + pedido.descricao() + cada + ", por " + reais(compra.total());
         if (pedido.parcelas().isEmpty()) {
             return inicio + ", à vista em " + mes(pedido.mes()) + ".";
         }

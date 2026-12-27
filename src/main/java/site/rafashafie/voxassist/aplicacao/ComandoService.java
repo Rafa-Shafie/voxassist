@@ -53,7 +53,7 @@ public class ComandoService {
             PedidoDeCompra pedido = dados.paraPedido(mesAtual);
             SimulacaoService.Resposta resposta = simulacoes.simular(pedido.paraSimular(mesAtual));
             return RespostaDoComando.comSimulacao(
-                    TextosDoComando.daSimulacao(pedido, resposta), pedido, resposta);
+                    TextosDoComando.daSimulacao(dados, pedido, resposta), pedido, resposta);
         }
 
         @Override
