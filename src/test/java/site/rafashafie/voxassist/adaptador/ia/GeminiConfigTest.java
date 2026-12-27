@@ -3,16 +3,9 @@ package site.rafashafie.voxassist.adaptador.ia;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.google.genai.Client;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,27 +21,28 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import site.rafashafie.voxassist.aplicacao.IaIndisponivelException;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 
-/** A configuração do Gemini. O "Gemini" destes testes é um servidor no próprio computador. */
+/** A configuração do Gemini e o comando por texto nele. */
 @ExtendWith(OutputCaptureExtension.class)
 class GeminiConfigTest {
 
     private static final String CHAVE = "chave-ficticia";
 
-    private final ApplicationContextRunner aplicacao = new ApplicationContextRunner()
-            .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withInitializer(contexto -> contexto.getBeanFactory()
-                    .setConversionService(ApplicationConversionService.getSharedInstance()))
-            .withUserConfiguration(GeminiConfig.class, AssistenteComIa.class);
+    private final ApplicationContextRunner aplicacao = adaptadorDaIa();
+    private final GeminiDeMentira servidor = new GeminiDeMentira();
 
-    private final List<String> pedidos = new ArrayList<>();
-    private HttpServer servidor;
+    /** O adaptador da IA com o application.yml, como na aplicação. */
+    static ApplicationContextRunner adaptadorDaIa() {
+        return new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withInitializer(contexto -> contexto.getBeanFactory()
+                        .setConversionService(ApplicationConversionService.getSharedInstance()))
+                .withUserConfiguration(GeminiConfig.class, AssistenteComIa.class, TranscricaoComGemini.class,
+                        VozComGemini.class);
+    }
 
     @AfterEach
     void desliga() {
-        Client.setDefaultBaseUrls(Optional.empty(), Optional.empty());
-        if (servidor != null) {
-            servidor.stop(0);
-        }
+        servidor.desligar();
     }
 
     @Test
@@ -88,7 +82,7 @@ class GeminiConfigTest {
     @Test
     @DisplayName("CA14 e R12: com o Gemini de verdade no código, é um pedido só, sem o resultado")
     void umPedidoSo() throws IOException {
-        ligarServidor(200, """
+        servidor.ligar(200, """
                 {"candidates": [{"finishReason": "STOP", "content": {"role": "model", "parts": [
                   {"functionCall": {"name": "consultarComprasConfirmadas", "args": {}}}]}}]}""", Duration.ZERO);
         FerramentasDeMentira ferramentas = new FerramentasDeMentira();
@@ -98,7 +92,7 @@ class GeminiConfigTest {
                 .contains(FerramentasDeMentira.CONSULTADO));
 
         assertThat(ferramentas.consultas).isEqualTo(1);
-        assertThat(pedidos).singleElement().asString()
+        assertThat(servidor.pedidos).singleElement().asString()
                 .startsWith("/v1beta/models/modelo-ficticio:generateContent ")
                 .contains("Quais compras já confirmei?", "simularCompra", "consultarComprasConfirmadas")
                 .doesNotContain(FerramentasDeMentira.CONSULTADO);
@@ -109,12 +103,12 @@ class GeminiConfigTest {
     void naoRepete() throws IOException {
         for (int status : new int[] {429, 503}) {
             desliga();
-            pedidos.clear();
-            ligarServidor(status, "{}", Duration.ZERO);
+            servidor.pedidos.clear();
+            servidor.ligar(status, "{}", Duration.ZERO);
 
             comGemini("20s", this::esperaIndisponivel);
 
-            assertThat(pedidos).hasSize(1);
+            assertThat(servidor.pedidos).hasSize(1);
         }
     }
 
@@ -129,7 +123,7 @@ class GeminiConfigTest {
                 "{\"candidates\": [{\"finishReason\": \"MAX_TOKENS\", \"content\": "
                         + "{\"role\": \"model\", \"parts\": [{\"text\": \"ca\"}]}}]}")) {
             desliga();
-            ligarServidor(200, corpo, Duration.ZERO);
+            servidor.ligar(200, corpo, Duration.ZERO);
 
             comGemini("20s", this::esperaIndisponivel);
         }
@@ -138,7 +132,7 @@ class GeminiConfigTest {
     @Test
     @DisplayName("CA6 e CA15: texto do Gemini que terminou bem, sem ferramenta, não é falha")
     void textoSemFerramenta() throws IOException {
-        ligarServidor(200, """
+        servidor.ligar(200, """
                 {"candidates": [{"finishReason": "STOP", "content": {"role": "model", "parts": [
                   {"text": "cabe, pode comprar"}]}}]}""", Duration.ZERO);
 
@@ -149,13 +143,13 @@ class GeminiConfigTest {
     @Test
     @DisplayName("R14: se a IA demora além do tempo limite, desiste sem repetir")
     void respeitaOTempoLimite() throws IOException {
-        ligarServidor(200, "{}", Duration.ofSeconds(10));
+        servidor.ligar(200, "{}", Duration.ofSeconds(10));
         long inicio = System.nanoTime();
 
         comGemini("500ms", this::esperaIndisponivel);
 
         assertThat(Duration.ofNanos(System.nanoTime() - inicio)).isLessThan(Duration.ofSeconds(8));
-        assertThat(pedidos).hasSize(1);
+        assertThat(servidor.pedidos).hasSize(1);
     }
 
     private void esperaIndisponivel(AssistenteComIa assistente) {
@@ -167,30 +161,5 @@ class GeminiConfigTest {
         aplicacao.withPropertyValues("voxassist.ia.chave=" + CHAVE, "voxassist.ia.modelo=modelo-ficticio",
                         "voxassist.ia.tempo-limite=" + tempoLimite)
                 .run(contexto -> teste.accept(contexto.getBean(AssistenteComIa.class)));
-    }
-
-    /** Anota o caminho e o corpo de cada pedido. */
-    private void ligarServidor(int status, String corpo, Duration demora) throws IOException {
-        servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        servidor.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        servidor.createContext("/", troca -> {
-            String recebido = new String(troca.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            synchronized (pedidos) {
-                pedidos.add(troca.getRequestURI().getPath() + " " + recebido);
-            }
-            try {
-                Thread.sleep(demora);
-            } catch (InterruptedException parado) {
-                return;
-            }
-            byte[] resposta = corpo.getBytes(StandardCharsets.UTF_8);
-            troca.getResponseHeaders().add("Content-Type", "application/json");
-            troca.sendResponseHeaders(status, resposta.length);
-            troca.getResponseBody().write(resposta);
-            troca.close();
-        });
-        servidor.start();
-        Client.setDefaultBaseUrls(
-                Optional.of("http://127.0.0.1:" + servidor.getAddress().getPort()), Optional.empty());
     }
 }

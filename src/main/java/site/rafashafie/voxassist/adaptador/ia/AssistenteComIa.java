@@ -1,10 +1,7 @@
 package site.rafashafie.voxassist.adaptador.ia;
 
-import com.google.genai.errors.ApiException;
 import java.util.List;
 import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -19,19 +16,15 @@ import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.execution.DefaultToolExecutionExceptionProcessor;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Component;
 import site.rafashafie.voxassist.aplicacao.Assistente;
 import site.rafashafie.voxassist.aplicacao.Ferramentas;
-import site.rafashafie.voxassist.aplicacao.IaIndisponivelException;
 import site.rafashafie.voxassist.aplicacao.MaisDeUmPedidoException;
 import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 
 /** Conversa com a IA pelo Spring AI. */
 @Component
 class AssistenteComIa implements Assistente {
-
-    private static final Logger LOG = LoggerFactory.getLogger(AssistenteComIa.class);
 
     /** É tudo o que a IA recebe, além das ferramentas e da frase (spec 004, R12). */
     private static final String INSTRUCAO = """
@@ -55,8 +48,7 @@ class AssistenteComIa implements Assistente {
     public Optional<RespostaDoComando> atender(String frase, Ferramentas ferramentas) {
         ChatModel modelo = modelos.getIfAvailable();
         if (modelo == null) {
-            throw new IaIndisponivelException("A IA está indisponível porque falta configurar a chave. "
-                    + "O resto da API, como a simulação comum, continua funcionando.");
+            throw FalhaDaIa.semChave();
         }
         FerramentasDaIa daIa = new FerramentasDaIa(ferramentas);
         ChatResponse resposta;
@@ -74,37 +66,18 @@ class AssistenteComIa implements Assistente {
             if (daIa.comecou()) {
                 throw erro;
             }
-            // Só a classe e o código: a mensagem do provedor pode trazer a frase ou a chave (R13)
-            LOG.warn("A IA falhou: {}{}", NestedExceptionUtils.getMostSpecificCause(erro).getClass().getName(),
-                    codigoDoProvedor(erro));
-            throw indisponivelAgora();
+            throw FalhaDaIa.comErro("na escolha da ferramenta", erro);
         }
         if (!daIa.comecou() && !terminouBem(resposta)) {
-            LOG.warn("A IA não terminou a resposta");
-            throw indisponivelAgora();
+            throw FalhaDaIa.respostaQueNaoServe("A IA não terminou a resposta na escolha da ferramenta");
         }
         return daIa.resposta();
-    }
-
-    /** Como 429, o limite de uso. Vazio se o erro não veio do provedor. */
-    private static String codigoDoProvedor(Throwable erro) {
-        for (Throwable causa = erro; causa != null; causa = causa.getCause()) {
-            if (causa instanceof ApiException recusa) {
-                return ", código " + recusa.code();
-            }
-        }
-        return "";
     }
 
     /** O provedor pode responder sem erro e mesmo assim falhar: resposta vazia, bloqueada, cortada ou malformada. */
     private static boolean terminouBem(ChatResponse resposta) {
         return resposta != null && resposta.getResult() != null
                 && resposta.getResult().getMetadata().getFinishReasonCategory() == FinishReasonCategory.COMPLETED;
-    }
-
-    private static IaIndisponivelException indisponivelAgora() {
-        return new IaIndisponivelException("A IA está indisponível agora. Tente de novo daqui a pouco. "
-                + "O resto da API, como a simulação comum, continua funcionando.");
     }
 
     /** Conta as chamadas antes de executar: com mais de uma, nenhuma roda (spec 004, R15). */
