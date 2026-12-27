@@ -70,8 +70,8 @@ final class TextosDoComando {
     static String doQueSeiFazer() {
         return "Eu sei simular uma compra. Por exemplo: e se eu comprar um tablet de 3 mil reais? "
                 + "Também sei mostrar as compras já confirmadas. Por exemplo: quais compras já confirmei? "
-                + "Por texto, nada é salvo. Para confirmar uma compra, use o número da simulação "
-                + "em PUT /compras/{número da simulação}.";
+                + "Por texto, nada é salvo. Para confirmar uma compra, use PUT /compras/{número da simulação} "
+                + "e envie a compra que a simulação devolveu.";
     }
 
     private static String oQueFoiEntendido(PedidoDeCompra pedido, Compra compra) {

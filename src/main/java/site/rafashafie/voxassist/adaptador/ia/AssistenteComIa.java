@@ -8,6 +8,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -55,8 +56,9 @@ class AssistenteComIa implements Assistente {
                     + "O resto da API, como a simulação comum, continua funcionando.");
         }
         FerramentasDaIa daIa = new FerramentasDaIa(ferramentas);
+        ChatResponse resposta;
         try {
-            ChatClient.create(modelo).prompt()
+            resposta = ChatClient.create(modelo).prompt()
                     .messages(new SystemMessage(INSTRUCAO), new UserMessage(frase))
                     .tools(daIa)
                     .advisors(ToolCallingAdvisor.builder().toolCallingManager(new UmPedidoPorVez()).build())
@@ -71,10 +73,24 @@ class AssistenteComIa implements Assistente {
             }
             // Só a classe: a mensagem do provedor pode trazer a frase ou a chave (R13)
             LOG.warn("A IA falhou: {}", NestedExceptionUtils.getMostSpecificCause(erro).getClass().getName());
-            throw new IaIndisponivelException("A IA está indisponível agora. Tente de novo daqui a pouco. "
-                    + "O resto da API, como a simulação comum, continua funcionando.");
+            throw indisponivelAgora();
+        }
+        if (!daIa.comecou() && !terminouBem(resposta)) {
+            LOG.warn("A IA não terminou a resposta");
+            throw indisponivelAgora();
         }
         return daIa.resposta();
+    }
+
+    /** O provedor pode responder sem erro e mesmo assim falhar: resposta vazia, bloqueada, cortada ou malformada. */
+    private static boolean terminouBem(ChatResponse resposta) {
+        return resposta != null && resposta.getResult() != null
+                && resposta.getResult().getMetadata().getFinishReasonCategory() == FinishReasonCategory.COMPLETED;
+    }
+
+    private static IaIndisponivelException indisponivelAgora() {
+        return new IaIndisponivelException("A IA está indisponível agora. Tente de novo daqui a pouco. "
+                + "O resto da API, como a simulação comum, continua funcionando.");
     }
 
     /** Conta as chamadas antes de executar: com mais de uma, nenhuma roda (spec 004, R15). */

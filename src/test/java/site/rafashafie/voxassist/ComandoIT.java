@@ -142,6 +142,18 @@ class ComandoIT {
     }
 
     @Test
+    @DisplayName("R3: parcelado sem dizer em quantas vezes não é simulado como à vista")
+    void pedeONumeroDeParcelas() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'Computador', 'preco': 12000, 'precoAVista': 10990}");
+
+        comando("Computador de 12 mil parcelado, ou 10.990 à vista")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto", containsString("o número de parcelas")))
+                .andExpect(jsonPath("$.simulacao").isEmpty());
+    }
+
+    @Test
     @DisplayName("CA6, CA7 e CA15: sem ferramenta, o texto da IA é descartado e nada é salvo")
     void descartaOTextoDaIa() throws Exception {
         cadastrarCenario();
@@ -273,6 +285,19 @@ class ComandoIT {
                 .andExpect(jsonPath("$.simulacao").isEmpty());
 
         assertThat(ia.recebidos()).singleElement().asString().doesNotContain("Tablet", "3.600", "3600");
+    }
+
+    @Test
+    @DisplayName("R16: as compras saem na ordem em que foram confirmadas, e não na ordem em que foram gravadas")
+    void consultaNaOrdemDeConfirmacao() throws Exception {
+        relogio.irPara(YearMonth.of(2027, 2));
+        confirmar("{'descricao': 'TV', 'preco': 2000, 'mes': '2027-03'}");
+        relogio.irPara(YearMonth.of(2027, 1));
+        confirmar("{'descricao': 'Tablet', 'preco': 3000, 'mes': '2027-03'}");
+        ia.vaiChamar(CONSULTA);
+
+        comando("Quais compras já confirmei?")
+                .andExpect(jsonPath("$.compras[*].descricao", contains("Tablet", "TV")));
     }
 
     @Test

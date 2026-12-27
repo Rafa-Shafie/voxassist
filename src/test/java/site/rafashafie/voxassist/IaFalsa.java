@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -49,7 +51,8 @@ class IaFalsa implements ChatModel {
         if (resposta == null) {
             throw new IllegalStateException("limite de uso atingido");
         }
-        return new ChatResponse(List.of(new Generation(resposta)));
+        return new ChatResponse(List.of(new Generation(resposta,
+                ChatGenerationMetadata.builder().finishReasonCategory(FinishReasonCategory.COMPLETED).build())));
     }
 
     @Override

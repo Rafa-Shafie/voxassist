@@ -178,7 +178,7 @@ class TextosDoComandoTest {
                 .contains("simular uma compra")
                 .contains("compras já confirmadas")
                 .contains("nada é salvo")
-                .contains("PUT /compras/{número da simulação}");
+                .contains("PUT /compras/{número da simulação}", "envie a compra que a simulação devolveu");
     }
 
     @Test

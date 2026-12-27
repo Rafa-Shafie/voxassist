@@ -119,6 +119,34 @@ class GeminiConfigTest {
     }
 
     @Test
+    @DisplayName("R14: resposta do Gemini vazia, bloqueada, cortada ou malformada é falha da IA")
+    void respostaQueNaoTerminouBem() throws IOException {
+        for (String corpo : List.of(
+                "{}",
+                "{\"promptFeedback\": {\"blockReason\": \"SAFETY\"}}",
+                "{\"candidates\": [{\"finishReason\": \"MALFORMED_FUNCTION_CALL\"}]}",
+                "{\"candidates\": [{\"finishReason\": \"SAFETY\"}]}",
+                "{\"candidates\": [{\"finishReason\": \"MAX_TOKENS\", \"content\": "
+                        + "{\"role\": \"model\", \"parts\": [{\"text\": \"ca\"}]}}]}")) {
+            desliga();
+            ligarServidor(200, corpo, Duration.ZERO);
+
+            comGemini("20s", this::esperaIndisponivel);
+        }
+    }
+
+    @Test
+    @DisplayName("CA6 e CA15: texto do Gemini que terminou bem, sem ferramenta, não é falha")
+    void textoSemFerramenta() throws IOException {
+        ligarServidor(200, """
+                {"candidates": [{"finishReason": "STOP", "content": {"role": "model", "parts": [
+                  {"text": "cabe, pode comprar"}]}}]}""", Duration.ZERO);
+
+        comGemini("20s", assistente ->
+                assertThat(assistente.atender("Vai chover amanhã?", new FerramentasDeMentira())).isEmpty());
+    }
+
+    @Test
     @DisplayName("R14: se a IA demora além do tempo limite, desiste sem repetir")
     void respeitaOTempoLimite() throws IOException {
         ligarServidor(200, "{}", Duration.ofSeconds(10));

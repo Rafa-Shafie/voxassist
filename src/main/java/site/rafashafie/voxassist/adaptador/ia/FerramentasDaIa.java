@@ -37,7 +37,9 @@ class FerramentasDaIa {
             @ToolParam(required = false, description = """
                     Valor de cada parcela, em reais. Em "12 vezes de 300 reais", é 300, e parcelas é 12.""")
             BigDecimal valorDaParcela,
-            @ToolParam(required = false, description = "Número de parcelas. Compra à vista não preenche.")
+            @ToolParam(required = false, description = """
+                    Número de parcelas. Compra à vista não preenche. Se a pessoa disse que é parcelado, mas não \
+                    em quantas vezes, informe 0.""")
             Integer parcelas,
             @ToolParam(required = false, description = """
                     Preço à vista, só quando a pessoa deu também o preço parcelado. Se ela deu só o preço \

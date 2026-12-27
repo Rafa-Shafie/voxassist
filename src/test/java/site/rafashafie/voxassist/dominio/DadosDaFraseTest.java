@@ -113,8 +113,25 @@ class DadosDaFraseTest {
     void precoAVistaParaComparar() {
         assertThat(comPrecoAVista("12000", 10, "10990").paraPedido(JANEIRO).precoAVista())
                 .contains(Dinheiro.emReais("10990.00"));
-        assertThat(comPrecoAVista("12000", null, "10990").paraPedido(JANEIRO).precoAVista()).isEmpty();
         recusa(() -> comPrecoAVista("12000", 10, "0").paraPedido(JANEIRO), "preco");
+    }
+
+    @Test
+    @DisplayName("R3: parcelado sem dizer em quantas vezes pergunta o número de parcelas, e não vira à vista")
+    void parceladoSemDizerEmQuantasVezes() {
+        assertThat(frase("TV", "3000", null, 0).oQueFalta()).containsExactly("o número de parcelas");
+        assertThat(comPrecoAVista("12000", null, "10990").oQueFalta()).containsExactly("o número de parcelas");
+        assertThat(comPrecoAVista(null, 0, "10990").oQueFalta())
+                .containsExactly("o preço", "o número de parcelas");
+    }
+
+    @Test
+    @DisplayName("R3: o mesmo preço informado duas vezes é uma compra à vista")
+    void mesmoPrecoDuasVezes() {
+        DadosDaFrase dados = comPrecoAVista("900", null, "900.00");
+
+        assertThat(dados.oQueFalta()).isEmpty();
+        assertThat(dados.paraPedido(JANEIRO).parcelas()).isEmpty();
     }
 
     @Test

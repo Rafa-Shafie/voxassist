@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -25,7 +27,8 @@ class IaDeMentira implements ChatModel {
     }
 
     static IaDeMentira escreve(String texto) {
-        return new IaDeMentira(List.of(new Generation(new AssistantMessage(texto))), null);
+        return new IaDeMentira(List.of(new Generation(new AssistantMessage(texto),
+                ChatGenerationMetadata.builder().finishReasonCategory(FinishReasonCategory.COMPLETED).build())), null);
     }
 
     /** Todas as chamadas em uma resposta só. */

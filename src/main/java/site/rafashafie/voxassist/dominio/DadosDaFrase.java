@@ -36,13 +36,22 @@ public record DadosDaFrase(
         if (preco == null && valorDaParcela == null && !soPrecoAVista) {
             falta.add("o preço");
         }
-        if (valorDaParcela != null && parcelas == null) {
+        if (faltaONumeroDeParcelas()) {
             falta.add("o número de parcelas");
         }
         if ((ano != null || anosAPartirDeAgora != null) && mes == null && mesesAPartirDeAgora == null) {
             falta.add("o mês");
         }
         return List.copyOf(falta);
+    }
+
+    /** A pessoa falou em parcelar, mas não em quantas vezes. Supor "à vista" contrariaria o que ela disse (R3). */
+    private boolean faltaONumeroDeParcelas() {
+        if (parcelas != null) {
+            return parcelas == 0;
+        }
+        boolean outroPrecoAVista = preco != null && precoAVista != null && preco.compareTo(precoAVista) != 0;
+        return valorDaParcela != null || outroPrecoAVista;
     }
 
     /** Só deve ser chamado se não faltar nada. */
