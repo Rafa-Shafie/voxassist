@@ -52,7 +52,7 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 ### Segurança
 
 - **R11.** O comando por texto nunca salva nada: as duas ferramentas que a IA recebe só leem e calculam. Para confirmar, a pessoa usa o número da simulação, como hoje.
-- **R12.** O provedor recebe só a frase e as instruções. Renda, saldos, compromissos e compras confirmadas não são enviados.
+- **R12.** No comando por texto, o provedor recebe só a frase e as instruções. Renda, saldos, compromissos e compras confirmadas não são enviados. O comando por voz segue a R10 da [spec 005](005-comando-por-voz.md).
 - **R13.** A chave da IA fica em variável de ambiente, nunca no repositório. A frase não vai para os logs. Quando o provedor recusa o pedido, o log mostra o código do erro, como 429, sem a frase, a mensagem do provedor nem a chave.
 - **R14.** Se a IA falhar, demorar demais, atingir o limite de uso ou estiver sem chave, a resposta explica isso. O resto da API continua funcionando.
 

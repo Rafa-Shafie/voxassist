@@ -8,16 +8,29 @@ spring:
   web:
     locale: pt_BR
     locale-resolver: fixed
+  servlet:
+    multipart:
+      max-file-size: 10MB # o limite do áudio (spec 005, R1)
+      max-request-size: 11MB
+      file-size-threshold: 11MB # acima dos limites, para o áudio nunca passar pelo disco (spec 005, R12)
 
 server:
   address: 127.0.0.1 # sem login ainda, então só este computador acessa
+  tomcat:
+    max-swallow-size: 100MB # lê até o fim um áudio grande demais, para quem enviou receber a explicação
 
-# Comando por texto (spec 004). Sem GEMINI_API_KEY a aplicação sobe, e só a IA fica indisponível.
+# Comandos por texto e por voz (specs 004 e 005). Sem GEMINI_API_KEY a aplicação sobe, e só a IA fica indisponível.
 voxassist:
   ia:
     chave: ${GEMINI_API_KEY:}
     modelo: ${GEMINI_MODELO:gemini-3.5-flash-lite}
     tempo-limite: 20s
+    transcricao:
+      modelo: ${GEMINI_MODELO_TRANSCRICAO:gemini-3.5-transcribe}
+      tempo-limite: 20s
+    voz:
+      modelo: ${GEMINI_MODELO_VOZ:gemini-3.8-flash-lite-tts}
+      tempo-limite: 40s
 
 logging:
   level:

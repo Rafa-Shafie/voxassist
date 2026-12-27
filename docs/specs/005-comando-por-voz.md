@@ -20,12 +20,12 @@ São dois pedidos à IA, transcrever e escolher a ferramenta, e um terceiro, fal
 
 ## O pedido e a resposta
 
-`POST /comandos/audio` recebe o arquivo e, se a pessoa quiser ouvir a resposta, a opção `voz=true`. Devolve o mesmo JSON do `/comandos`, com dois campos a mais:
+`POST /comandos/audio` recebe o arquivo, no campo `audio`, e, se a pessoa quiser ouvir a resposta, a opção `voz=true`. Devolve o mesmo JSON do `/comandos`, com dois campos a mais:
 
 | Campo | O que traz |
 |---|---|
 | `frase` | a frase transcrita, para a pessoa notar um erro |
-| `texto`, `simulacao`, `compras` | iguais aos do `/comandos` |
+| `texto`, `simulacao`, `compras` | iguais aos do `/comandos`. Se só a voz falhar, o `texto` termina com o aviso da R8 |
 | `audio` | a resposta falada, em WAV, codificada em Base64 (um jeito de levar um arquivo dentro do JSON). Vazio se a voz não foi pedida ou se ela falhar |
 
 ## Regras
