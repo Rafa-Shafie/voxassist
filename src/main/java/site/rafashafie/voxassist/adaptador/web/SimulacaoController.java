@@ -3,6 +3,7 @@ package site.rafashafie.voxassist.adaptador.web;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.YearMonth;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,10 +22,10 @@ class SimulacaoController {
         this.relogio = relogio;
     }
 
-    /** Calcula e responde, sem salvar nada. */
+    /** Calcula e responde, sem salvar nada. O "id" serve para confirmar a compra depois. */
     @PostMapping
-    SimulacaoResponse simular(@Valid @RequestBody SimulacaoRequest request) {
-        return SimulacaoResponse.de(
-                service.simular(request.paraDominio(YearMonth.now(relogio))), request.custoDoParcelamento());
+    SimulacaoResponse simular(@Valid @RequestBody CompraDto pedido) {
+        CompraDto compra = pedido.comMesPreenchido(YearMonth.now(relogio));
+        return SimulacaoResponse.de(UUID.randomUUID(), compra, service.simular(compra.paraDominio()));
     }
 }

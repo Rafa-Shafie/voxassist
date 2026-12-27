@@ -75,6 +75,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 - **R16.** Simular não salva nada.
 - **R17.** Só a compra confirmada passa a contar nas próximas simulações.
 - **R18.** Confirmar a mesma simulação duas vezes gera uma única compra.
+- **R24.** Cada simulação recebe um número único, e a confirmação usa esse número. O mesmo número com dados diferentes é recusado.
 - **R19.** O preço precisa ser maior que zero, com no máximo duas casas decimais, e o número de parcelas, pelo menos 1.
 
 ## Cenário dos exemplos
@@ -109,6 +110,8 @@ Cada critério vira pelo menos um teste.
 | CA18 | o mesmo do CA2 | há ponto de atenção: saem R$ 2.300, e a reserva de hoje é de R$ 2.000 |
 | CA19 | o mesmo do CA6 | seria preciso cortar R$ 359,10 por mês para não usar a reserva |
 | CA20 | R$ 12.000 em 24 vezes, comprando em janeiro | cabe, com parcelas de R$ 500, sem ponto de atenção |
+| CA21 | e confirma duas simulações iguais, cada uma com seu número | existem duas compras confirmadas |
+| CA22 | e confirma com o número de uma compra já confirmada, mas outro preço | é recusado, e a compra original não muda |
 
 Para mudanças de valor e renda eventual:
 

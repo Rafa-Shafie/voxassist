@@ -1,5 +1,6 @@
 package site.rafashafie.voxassist;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,6 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.YearMonth;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +33,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Percorre a API inteira, do JSON ao banco, no cenário fictício das specs. */
 @SpringBootTest
@@ -51,7 +59,7 @@ class ApiIT {
 
     @BeforeEach
     void comecaDoZeroEmJaneiro() {
-        banco.sql("truncate situacao_financeira, compromisso cascade").update();
+        banco.sql("truncate situacao_financeira, compromisso, compra_confirmada cascade").update();
         relogio.irPara(YearMonth.of(2027, 1));
     }
 
@@ -190,6 +198,92 @@ class ApiIT {
     }
 
     @Test
+    @DisplayName("Spec 002, CA9 e CA10: só a compra confirmada pesa na próxima simulação")
+    void compraConfirmadaPesaNaProxima() throws Exception {
+        cadastrarCenario();
+        String relogioDePulso = "{'descricao': 'Relógio', 'preco': 1200, 'mes': '2027-03'}";
+        String tablet = simularELer("{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6}");
+        simular(relogioDePulso).andExpect(jsonPath("$.resultado").value("CABE"));
+
+        confirmar(tablet).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.primeiroPagamento").value("2027-02"))
+                .andExpect(jsonPath("$.ultimoPagamento").value("2027-07"));
+
+        simular(relogioDePulso)
+                .andExpect(jsonPath("$.resultado").value("CABE_USANDO_A_RESERVA"))
+                .andExpect(jsonPath("$.totalQueSaiDaReserva").value(300.0))
+                .andExpect(jsonPath("$.primeiroMesSemReserva").value("2027-06"));
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA11: confirmar a mesma simulação duas vezes gera uma única compra")
+    void confirmarDuasVezesGeraUmaCompra() throws Exception {
+        cadastrarCenario();
+        String tablet = simularELer("{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6}");
+
+        confirmar(tablet).andExpect(status().isCreated());
+        relogio.irPara(YearMonth.of(2027, 4));
+        confirmar(tablet).andExpect(status().isOk());
+
+        assertThat(comprasNoBanco()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA11: nem dez confirmações ao mesmo tempo criam duas compras")
+    void confirmacoesSimultaneas() throws Exception {
+        cadastrarCenario();
+        String tablet = simularELer("{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6}");
+        Callable<Integer> clique = () -> confirmar(tablet).andReturn().getResponse().getStatus();
+
+        List<Integer> respostas;
+        try (var executor = Executors.newFixedThreadPool(10)) {
+            List<Future<Integer>> cliques = executor.invokeAll(Collections.nCopies(10, clique));
+            respostas = cliques.stream().map(Future::resultNow).toList();
+        }
+
+        assertThat(respostas).containsOnly(200, 201).containsOnlyOnce(201);
+        assertThat(comprasNoBanco()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA21: duas simulações iguais viram duas compras")
+    void duasSimulacoesIguaisSaoDuasCompras() throws Exception {
+        cadastrarCenario();
+        String pedido = "{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6}";
+
+        confirmar(simularELer(pedido)).andExpect(status().isCreated());
+        confirmar(simularELer(pedido)).andExpect(status().isCreated());
+
+        assertThat(comprasNoBanco()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Spec 002, CA22: recusa o mesmo número com outro preço")
+    void recusaConfirmacaoDivergente() throws Exception {
+        cadastrarCenario();
+        String tablet = simularELer("{'descricao': 'Tablet', 'preco': 3600, 'parcelas': 6}");
+        confirmar(tablet).andExpect(status().isCreated());
+
+        String id = JsonPath.read(tablet, "$.id");
+        enviar(put("/compras/" + id), "{'descricao': 'Tablet', 'preco': 10, 'parcelas': 6, 'mes': '2027-01'}")
+                .andExpect(status().isConflict());
+
+        mvc.perform(get("/compras")).andExpect(jsonPath("$[0].total").value(3600.0));
+    }
+
+    @Test
+    @DisplayName("Confirmar exige o mês e recusa mês que já passou")
+    void recusaMesInvalidoAoConfirmar() throws Exception {
+        String caminho = "/compras/" + UUID.randomUUID();
+
+        enviar(put(caminho), "{'descricao': 'Tablet', 'preco': 100}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.erros[0].campo").value("mes"));
+        enviar(put(caminho), "{'descricao': 'Tablet', 'preco': 100, 'mes': '2026-12'}")
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
     @DisplayName("JSON ilegível vira um erro claro, sem detalhes internos")
     void explicaJsonInvalido() throws Exception {
         enviar(post("/compromissos"), "{'descricao': 'Curso', 'valor': 500, 'inicio': 'março'}")
@@ -216,6 +310,21 @@ class ApiIT {
 
     private ResultActions simular(String json) throws Exception {
         return enviar(post("/simulacoes"), json);
+    }
+
+    private String simularELer(String json) throws Exception {
+        return simular(json).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    /** Envia de volta o id e a compra que a simulação devolveu. */
+    private ResultActions confirmar(String simulacao) throws Exception {
+        String id = JsonPath.read(simulacao, "$.id");
+        String compra = new JsonMapper().readTree(simulacao).get("compra").toString();
+        return enviar(put("/compras/" + id), compra);
+    }
+
+    private long comprasNoBanco() {
+        return banco.sql("select count(*) from compra_confirmada").query(Long.class).single();
     }
 
     /** Aspas simples deixam o JSON legível dentro do Java. */

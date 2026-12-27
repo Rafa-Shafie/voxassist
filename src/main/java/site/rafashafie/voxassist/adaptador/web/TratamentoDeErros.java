@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import site.rafashafie.voxassist.aplicacao.CompromissoNaoEncontradoException;
+import site.rafashafie.voxassist.aplicacao.ConfirmacaoDivergenteException;
 import site.rafashafie.voxassist.aplicacao.SituacaoIncompletaException;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
@@ -35,6 +36,11 @@ class TratamentoDeErros extends ResponseEntityExceptionHandler {
         ProblemDetail problema = problema(HttpStatus.CONFLICT, "Faltam dados", erro.getMessage());
         problema.setProperty("falta", erro.falta());
         return problema;
+    }
+
+    @ExceptionHandler
+    ProblemDetail confirmacaoDivergente(ConfirmacaoDivergenteException erro) {
+        return problema(HttpStatus.CONFLICT, "Simulação já confirmada", erro.getMessage());
     }
 
     @ExceptionHandler

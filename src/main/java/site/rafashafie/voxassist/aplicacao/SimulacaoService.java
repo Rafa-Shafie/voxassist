@@ -18,12 +18,17 @@ public class SimulacaoService {
 
     private final SituacaoFinanceiraRepositorio situacoes;
     private final CompromissoRepositorio compromissos;
+    private final CompraRepositorio compras;
     private final Clock relogio;
 
     public SimulacaoService(
-            SituacaoFinanceiraRepositorio situacoes, CompromissoRepositorio compromissos, Clock relogio) {
+            SituacaoFinanceiraRepositorio situacoes,
+            CompromissoRepositorio compromissos,
+            CompraRepositorio compras,
+            Clock relogio) {
         this.situacoes = situacoes;
         this.compromissos = compromissos;
+        this.compras = compras;
         this.relogio = relogio;
     }
 
@@ -43,8 +48,9 @@ public class SimulacaoService {
                 situacao.renda(),
                 compromissos.listar().stream().map(CompromissoCadastrado::compromisso).toList(),
                 situacao.gastoVariavel());
+        List<Compra> confirmadas = compras.listar().stream().map(CompraConfirmada::compra).toList();
         Planejamento planejamento =
-                new Planejamento(mesAtual, orcamento, situacao.saldos().valores(), List.of());
+                new Planejamento(mesAtual, orcamento, situacao.saldos().valores(), confirmadas);
 
         Optional<YearMonth> desatualizados = situacao.saldos().desatualizadosEm(mesAtual)
                 ? Optional.of(situacao.saldos().mes())

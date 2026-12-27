@@ -4,7 +4,7 @@ API de orçamento por voz que responde: **"o que acontece com o meu dinheiro se 
 
 Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA entende o pedido e explica o resultado.
 
-> **Em construção.** Já dá para cadastrar os dados e simular uma compra pela API. Confirmar a compra, a IA e o áudio ainda não estão prontos.
+> **Em construção.** Já dá para cadastrar os dados, simular e confirmar compras pela API. A IA e o áudio ainda não estão prontos.
 
 ## Como executar
 
@@ -25,6 +25,7 @@ Com a aplicação no ar, abra <http://localhost:8080/swagger-ui.html> para ver e
 3. `PUT /situacao-financeira/saldos`: `{"livre": 0, "reserva": 2000}`
 4. `POST /compromissos`: `{"descricao": "Contas", "valor": 900, "inicio": "2027-01"}`
 5. `POST /simulacoes`: `{"descricao": "Computador", "preco": 12000, "parcelas": 10, "precoAVista": 10990}`
+6. `PUT /compras/{simulacaoId}`: use o `id` e a `compra` que a simulação devolveu. Repetir o pedido não cria outra compra.
 
 Não há login nesta versão. Por isso, a aplicação só aceita acesso do próprio computador.
 
