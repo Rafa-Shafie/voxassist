@@ -11,3 +11,15 @@ spring:
 
 server:
   address: 127.0.0.1 # sem login ainda, então só este computador acessa
+
+# Comando por texto (spec 004). Sem GEMINI_API_KEY a aplicação sobe, e só a IA fica indisponível.
+voxassist:
+  ia:
+    chave: ${GEMINI_API_KEY:}
+    modelo: ${GEMINI_MODELO:gemini-3.5-flash-lite}
+    tempo-limite: 20s
+
+logging:
+  level:
+    # Em aviso, ele registra o argumento que não consegue converter, que vem da frase (spec 004, R13)
+    org.springframework.ai.tool.method.MethodToolCallback: error
