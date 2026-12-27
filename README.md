@@ -26,7 +26,7 @@ Com a aplicação no ar, abra <http://localhost:8080/swagger-ui.html> para ver e
 4. `POST /compromissos`: `{"descricao": "Contas", "valor": 900, "inicio": "2027-01"}`
 5. `POST /simulacoes`: `{"descricao": "Computador", "preco": 12000, "parcelas": 10, "precoAVista": 10990}`
 6. `PUT /compras/{simulacaoId}`: use o `id` e a `compra` que a simulação devolveu. Repetir o pedido não cria outra compra.
-7. `POST /comandos`: `{"frase": "E se eu comprar um tablet de 3 mil reais?"}`. Precisa da chave da IA, explicada na seção nova.
+7. `POST /comandos`: `{"frase": "E se eu comprar um tablet de 3 mil reais?"}`. Precisa da chave da IA, explicada abaixo.
 
 ### Comando por texto com IA
 
@@ -76,7 +76,7 @@ A arquitetura é hexagonal, e testes falham se uma parte passar a depender de ou
 | `aplicacao` | Os casos de uso e as portas, que dizem o que eles precisam do mundo de fora |
 | `adaptador.web` | Recebe e responde JSON |
 | `adaptador.banco` | Guarda os dados no PostgreSQL |
-| `adaptador.ia` | Entrega a frase à IA e executa a ferramenta que ela escolher. |
+| `adaptador.ia` | Entrega a frase à IA e executa a ferramenta que ela escolher |
 
 ## Tecnologias
 
