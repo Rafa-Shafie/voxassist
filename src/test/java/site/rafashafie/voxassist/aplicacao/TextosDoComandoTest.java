@@ -187,13 +187,15 @@ class TextosDoComandoTest {
     }
 
     @Test
-    @DisplayName("CA6 e CA7: diz o que sabe fazer, que nada é salvo e como confirmar")
+    @DisplayName("CA6 e CA7: diz o que sabe fazer, que nada foi salvo e como confirmar")
     void oQueSeiFazer() {
         assertThat(TextosDoComando.doQueSeiFazer())
                 .contains("simular uma compra")
                 .contains("compras já confirmadas")
-                .contains("nada é salvo")
+                .contains("Nada foi salvo.")
                 .contains("PUT /compras/{número da simulação}", "envie a compra que a simulação devolveu");
+        // A mesma frase sai no comando por texto e na voz
+        assertThat(TextosDoComando.doQueSeiFazerFalado()).contains("Nada foi salvo.").doesNotContain("Por texto");
     }
 
     @Test

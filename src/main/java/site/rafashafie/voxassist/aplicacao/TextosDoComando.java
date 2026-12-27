@@ -28,7 +28,7 @@ final class TextosDoComando {
     private static final String O_QUE_SEI_FAZER =
             "Eu sei simular uma compra. Por exemplo: e se eu comprar um tablet de 3 mil reais? "
                     + "Também sei mostrar as compras já confirmadas. Por exemplo: quais compras já confirmei? "
-                    + "Por texto, nada é salvo. ";
+                    + "Nada foi salvo. ";
 
     private TextosDoComando() {
     }
