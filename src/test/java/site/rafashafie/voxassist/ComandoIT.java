@@ -231,13 +231,13 @@ class ComandoIT {
     }
 
     @Test
-    @DisplayName("CA29: daqui a um ano, em janeiro de 2027, é janeiro de 2028")
-    void daquiAUmAno() throws Exception {
+    @DisplayName("R4: 1 ano e 0 meses, em janeiro de 2027, é janeiro de 2028")
+    void umAnoEZeroMeses() throws Exception {
         cadastrarCenario();
         ia.vaiChamar("simularCompra {'descricao': 'Tablet', 'preco': 3000, "
                 + "'anosAPartirDeAgora': 1, 'mesesAPartirDeAgora': 0}");
 
-        comando("Um tablet de 3 mil daqui a um ano")
+        comando("Um tablet de 3 mil daqui a 1 ano e 0 meses")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.simulacao.compra.mes").value("2028-01"));
     }
@@ -301,6 +301,33 @@ class ComandoIT {
     }
 
     @Test
+    @DisplayName("R1: sem a descrição, pergunta o que a pessoa quer comprar e não simula")
+    void pedeADescricao() throws Exception {
+        cadastrarCenario();
+        for (String descricao : new String[] {"", "'descricao': '', "}) {
+            ia.vaiChamar("simularCompra {" + descricao + "'preco': 3000, 'parcelas': 1}");
+
+            comando("Quero gastar 3 mil reais")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.texto", containsString("preciso saber o que você quer comprar.")))
+                    .andExpect(jsonPath("$.simulacao").isEmpty());
+        }
+    }
+
+    @Test
+    @DisplayName("R3: 1 parcela é uma compra à vista, paga no mês da compra")
+    void umaParcelaEAVista() throws Exception {
+        cadastrarCenario();
+        ia.vaiChamar("simularCompra {'descricao': 'Tablet', 'preco': 3000, 'parcelas': 1}");
+
+        comando("E se eu comprar um tablet de 3 mil reais?")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto", containsString("à vista em janeiro de 2027")))
+                .andExpect(jsonPath("$.texto", containsString("saem R$ 2.300,00")))
+                .andExpect(jsonPath("$.simulacao.compra.parcelas").isEmpty());
+    }
+
+    @Test
     @DisplayName("R3: parcelado sem dizer em quantas vezes não é simulado como à vista")
     void pedeONumeroDeParcelas() throws Exception {
         cadastrarCenario();
@@ -361,8 +388,7 @@ class ComandoIT {
                 "{'descricao': 'Tablet', 'preco': 100, 'parcelas': 421}", "parcelas",
                 "{'descricao': 'Tablet', 'valorDaParcela': 100, 'parcelas': 2000000000}", "parcelas",
                 "{'descricao': 'Tablet', 'preco': 100, 'mes': 13}", "mes",
-                "{'descricao': 'Tablet', 'preco': 100, 'mesesAPartirDeAgora': 2000000000}", "mes",
-                "{'preco': 100}", "descricao").entrySet()) {
+                "{'descricao': 'Tablet', 'preco': 100, 'mesesAPartirDeAgora': 2000000000}", "mes").entrySet()) {
             ia.vaiChamar("simularCompra " + caso.getKey());
 
             comando("uma frase qualquer")

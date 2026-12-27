@@ -49,6 +49,16 @@ class DadosDaFraseTest {
     }
 
     @Test
+    @DisplayName("R1: sem a descrição, pergunta o que a pessoa quer comprar")
+    void pedeADescricao() {
+        for (String descricao : new String[] {null, "", " "}) {
+            assertThat(frase(descricao, "3000", null, 1).oQueFalta()).containsExactly("o que você quer comprar");
+        }
+        assertThat(frase("", null, null, 0).oQueFalta())
+                .containsExactly("o que você quer comprar", "o preço", "o número de parcelas");
+    }
+
+    @Test
     @DisplayName("CA16: iPhone 17 sem preço pede o preço, e o 17 não vira valor")
     void numeroDoNomeNaoEPreco() {
         DadosDaFrase dados = frase("iPhone 17", null, null, null);
@@ -123,7 +133,10 @@ class DadosDaFraseTest {
     @DisplayName("R3: parcelado sem dizer em quantas vezes pergunta o número de parcelas, e não vira à vista")
     void parceladoSemDizerEmQuantasVezes() {
         assertThat(frase("TV", "3000", null, 0).oQueFalta()).containsExactly("o número de parcelas");
-        assertThat(comPrecoAVista("12000", null, "10990").oQueFalta()).containsExactly("o número de parcelas");
+        for (Integer semNumero : new Integer[] {null, 0, 1}) {
+            assertThat(comPrecoAVista("12000", semNumero, "10990").oQueFalta())
+                    .containsExactly("o número de parcelas");
+        }
         assertThat(comPrecoAVista(null, 0, "10990").oQueFalta())
                 .containsExactly("o preço", "o número de parcelas");
     }
@@ -138,11 +151,20 @@ class DadosDaFraseTest {
     }
 
     @Test
-    @DisplayName("Uma parcela informada continua sendo compra parcelada, como no pedido comum")
-    void umaParcelaEParcelada() {
-        Compra compra = frase("TV", "300", null, 1).paraPedido(JANEIRO).paraCompra();
-
-        assertThat(compra.primeiroPagamento()).isEqualTo(YearMonth.of(2027, 2));
+    @DisplayName("R3: 1 parcela é à vista, com o preço, a parcela ou só o preço à vista")
+    void umaParcelaEAVista() {
+        for (DadosDaFrase dados : List.of(
+                frase("TV", "300", null, 1),
+                frase("TV", null, "300", 1),
+                comPrecoAVista(null, 1, "300"),
+                comPrecoAVista("300", 1, "300"))) {
+            assertThat(dados.oQueFalta()).isEmpty();
+            PedidoDeCompra pedido = dados.paraPedido(JANEIRO);
+            assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("300.00"));
+            assertThat(pedido.parcelas()).isEmpty();
+            assertThat(pedido.precoAVista()).isEmpty();
+            assertThat(pedido.paraCompra().primeiroPagamento()).isEqualTo(JANEIRO);
+        }
     }
 
     @Test
@@ -220,12 +242,14 @@ class DadosDaFraseTest {
     @Test
     @DisplayName("CA25: só o preço à vista de várias unidades é o preço de cada uma")
     void precoAVistaDeVariasUnidades() {
-        DadosDaFrase dados = unidades(2, null, null, null, "180", null);
+        for (Integer aVista : new Integer[] {null, 1}) {
+            DadosDaFrase dados = unidades(2, null, aVista, null, "180", null);
 
-        assertThat(dados.oQueFalta()).isEmpty();
-        assertThat(dados.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("360.00"));
-        assertThat(dados.precoDeCadaUnidade()).contains(Dinheiro.emReais("180.00"));
-        assertThat(dados.ignoraOPrecoAVista()).isFalse();
+            assertThat(dados.oQueFalta()).isEmpty();
+            assertThat(dados.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("360.00"));
+            assertThat(dados.precoDeCadaUnidade()).contains(Dinheiro.emReais("180.00"));
+            assertThat(dados.ignoraOPrecoAVista()).isFalse();
+        }
     }
 
     @Test
@@ -276,6 +300,7 @@ class DadosDaFraseTest {
     @DisplayName("R17: preço de cada unidade e total à vista, sem parcelas, não pergunta em quantas vezes")
     void precoDeCadaETotalAVista() {
         for (DadosDaFrase dados : List.of(
+                unidades(2, "200", 1, null, "400", "400"),
                 unidades(2, "200", null, null, "400", "400"),
                 unidades(2, "200", null, null, "400", null),
                 unidades(2, null, null, null, "200", "400"),
@@ -309,12 +334,12 @@ class DadosDaFraseTest {
     }
 
     @Test
-    @DisplayName("R5: com mais de uma unidade, descrição ausente continua sendo recusada")
+    @DisplayName("R1: com mais de uma unidade, a descrição ausente também é perguntada")
     void descricaoAusenteComQuantidade() {
         for (String descricao : new String[] {null, " "}) {
             DadosDaFrase dados = new DadosDaFrase(
                     descricao, numero("200"), null, null, null, null, null, null, null, 2, null);
-            recusa(() -> dados.paraPedido(JANEIRO).paraCompra(), "descricao");
+            assertThat(dados.oQueFalta()).containsExactly("o que você quer comprar");
         }
     }
 

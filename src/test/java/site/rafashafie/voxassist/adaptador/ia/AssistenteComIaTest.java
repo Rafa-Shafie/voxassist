@@ -37,6 +37,8 @@ import site.rafashafie.voxassist.aplicacao.RespostaDoComando;
 import site.rafashafie.voxassist.aplicacao.SituacaoIncompletaException;
 import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(OutputCaptureExtension.class)
 class AssistenteComIaTest {
@@ -161,6 +163,18 @@ class AssistenteComIaTest {
                 new DadosDaFrase("Computador", new BigDecimal("10990.99"), new BigDecimal("32.5"), 10,
                         new BigDecimal("0.1"), 3, 2027, 1, 2, 4, new BigDecimal("7.5")),
                 new DadosDaFrase("iPhone 17", null, null, null, null, null, null, null, null, null, null));
+    }
+
+    @Test
+    @DisplayName("R1 e R3: a descrição e as parcelas são os únicos campos obrigatórios para a IA")
+    void camposObrigatorios() {
+        String formulario = Arrays.stream(ToolCallbacks.from(new FerramentasDaIa(ferramentas)))
+                .map(ferramenta -> ferramenta.getToolDefinition())
+                .filter(ferramenta -> ferramenta.name().equals("simularCompra"))
+                .findFirst().orElseThrow().inputSchema();
+
+        assertThat(new JsonMapper().readTree(formulario).get("required").valueStream().map(JsonNode::asString))
+                .containsExactlyInAnyOrder("descricao", "parcelas");
     }
 
     @Test

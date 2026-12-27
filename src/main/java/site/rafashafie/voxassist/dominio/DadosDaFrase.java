@@ -12,6 +12,7 @@ import java.util.Optional;
  * @param descricao            só o nome, sem a quantidade: em "duas cadeiras", é "cadeiras"
  * @param preco                o preço dito. Com várias unidades, é o de cada uma (R17)
  * @param valorDaParcela       em "12 vezes de 300 reais", é 300
+ * @param parcelas             1 é à vista, e 0 é parcelado sem dizer em quantas vezes (R3)
  * @param precoAVista          só para comparar com o parcelado
  * @param mes                  de 1 a 12
  * @param ano                  só se a pessoa disse o ano em número
@@ -36,6 +37,9 @@ public record DadosDaFrase(
     /** O que perguntar antes de simular, como "o preço". Vazio se já dá para simular. */
     public List<String> oQueFalta() {
         List<String> falta = new ArrayList<>();
+        if (descricao == null || descricao.isBlank()) {
+            falta.add("o que você quer comprar");
+        }
         if (precoDito() == null && valorDaParcela == null && totalDaCompra() == null) {
             falta.add("o preço");
         }
@@ -50,15 +54,19 @@ public record DadosDaFrase(
 
     /** Sem parcelas, o preço à vista sozinho é o próprio preço. */
     private BigDecimal precoDito() {
-        return preco == null && parcelas == null ? precoAVista : preco;
+        return preco == null && aVista() ? precoAVista : preco;
     }
 
     /** A pessoa falou em parcelar, mas não em quantas vezes. Supor "à vista" contrariaria o que ela disse (R3). */
     private boolean faltaONumeroDeParcelas() {
-        if (parcelas != null) {
+        if (!aVista()) {
             return parcelas == 0;
         }
-        return valorDaParcela != null || precoAVista != null && haOutroPreco();
+        return parcelas == null && valorDaParcela != null || precoAVista != null && haOutroPreco();
+    }
+
+    private boolean aVista() {
+        return parcelas == null || parcelas == 1;
     }
 
     /** O preço à vista de cada unidade ou de todas pode repetir o preço ou o total, sem ser outro preço. */
@@ -93,7 +101,8 @@ public record DadosDaFrase(
             }
         }
         return new PedidoDeCompra(
-                descricaoComQuantidade(), total(), mesDaCompra(mesAtual), Optional.ofNullable(parcelas), aVista);
+                descricaoComQuantidade(), total(), mesDaCompra(mesAtual),
+                aVista() ? Optional.empty() : Optional.of(parcelas), aVista);
     }
 
     /** Para mostrar a conta. Vazio com uma unidade só ou se a pessoa só disse o total ou as parcelas. */
@@ -110,7 +119,7 @@ public record DadosDaFrase(
     }
 
     private boolean temPrecoAVistaParaComparar() {
-        return parcelas != null && precoAVista != null;
+        return !aVista() && precoAVista != null;
     }
 
     private boolean variasUnidades() {
@@ -124,8 +133,7 @@ public record DadosDaFrase(
 
     /** Quem escreve a quantidade é o código, porque a IA nem sempre a repete na descrição (R17). */
     private String descricaoComQuantidade() {
-        boolean temDescricao = descricao != null && !descricao.isBlank();
-        return variasUnidades() && temDescricao ? quantidade + " × " + descricao : descricao;
+        return variasUnidades() ? quantidade + " × " + descricao : descricao;
     }
 
     /** O total dito ou a conta das unidades ou das parcelas (R2 e R17). Os valores ditos precisam bater. */

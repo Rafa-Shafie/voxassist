@@ -27,14 +27,14 @@ class FerramentasDaIa {
             Preencha só o que a pessoa disse, sem inventar nem fazer contas. Valores em reais: "12 mil" é 12000 e \
             "10.990" é 10990.""")
     String simularCompra(
-            @ToolParam(required = false, description = """
-                    Nome do produto, sem a quantidade. O 17 de "iPhone 17" faz parte do nome.""")
+            @ToolParam(description = """
+                    Nome do produto, sem a quantidade. O 17 de "iPhone 17" faz parte do nome. Vazio se não disse.""")
             String descricao,
             @ToolParam(required = false, description = "Preço. Com várias unidades, o de cada uma.")
             BigDecimal preco,
             @ToolParam(required = false, description = "Valor de cada parcela, e não o preço: em \"12 vezes de 300\", é 300.")
             BigDecimal valorDaParcela,
-            @ToolParam(required = false, description = "Número de parcelas, só se parcelou. É 0 se não disse em quantas.")
+            @ToolParam(description = "Número de parcelas. 1 se é à vista ou não disse. 0 se parcelou sem dizer em quantas.")
             Integer parcelas,
             @ToolParam(required = false, description = """
                     Só para comparar com o parcelado: em "mil em 5 vezes, ou 900 à vista", é 900, e preco é 1000.""")
@@ -43,9 +43,9 @@ class FerramentasDaIa {
             Integer mes,
             @ToolParam(required = false, description = "Ano da compra, se dito em número.")
             Integer ano,
-            @ToolParam(required = false, description = "\"Mês que vem\" é 1. \"Daqui a um ano\" é 0.")
+            @ToolParam(required = false, description = "\"Mês que vem\" é 1.")
             Integer mesesAPartirDeAgora,
-            @ToolParam(required = false, description = "\"Ano que vem\" e \"daqui a um ano\" são 1.")
+            @ToolParam(required = false, description = "\"Ano que vem\" é 1.")
             Integer anosAPartirDeAgora,
             @ToolParam(required = false, description = "Quantas unidades.")
             Integer quantidade,

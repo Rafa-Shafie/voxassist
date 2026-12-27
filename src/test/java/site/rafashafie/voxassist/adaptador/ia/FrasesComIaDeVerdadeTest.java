@@ -51,10 +51,11 @@ class FrasesComIaDeVerdadeTest {
         assertThat(dados.descricao()).containsIgnoringCase("tablet");
         assertThat(dados.preco()).isEqualByComparingTo("3000");
         assertThat(dados)
-                .extracting(DadosDaFrase::parcelas, DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista,
+                .extracting(DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista,
                         DadosDaFrase::mes, DadosDaFrase::ano, DadosDaFrase::mesesAPartirDeAgora,
                         DadosDaFrase::anosAPartirDeAgora)
                 .containsOnlyNulls();
+        assertThat(dados.parcelas()).isEqualTo(1);
     }
 
     @Test
@@ -175,13 +176,8 @@ class FrasesComIaDeVerdadeTest {
     }
 
     @Test
-    @DisplayName("CA29: daqui a um ano já diz o mês; ano que vem, não")
-    void daquiAUmAno() {
-        PedidoDeCompra pedido = pedido("Um tablet de 3 mil daqui a um ano");
-        assertThat(pedido.preco()).isEqualTo(Dinheiro.emReais("3000.00"));
-        assertThat(pedido.mes()).isEqualTo(YearMonth.of(2028, 1));
-
-        ferramentas.simuladas.clear();
+    @DisplayName("R4: ano que vem, sem mês, pergunta o mês")
+    void anoQueVem() {
         assertThat(simulada("Um tablet de 3 mil no ano que vem").oQueFalta()).containsExactly("o mês");
     }
 
@@ -309,8 +305,9 @@ class FrasesComIaDeVerdadeTest {
     }
 
     private static void semParcelas(DadosDaFrase dados) {
+        assertThat(dados.parcelas()).isEqualTo(1);
         assertThat(dados)
-                .extracting(DadosDaFrase::parcelas, DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista)
+                .extracting(DadosDaFrase::valorDaParcela, DadosDaFrase::precoAVista)
                 .containsOnlyNulls();
     }
 
