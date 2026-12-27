@@ -2,7 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 26/12/2026
 - **Data:** 26/12/2026
-- **Revisão:** em 27/12/2026, R11 alterada, com os critérios CA23 e CA24, e R1 atualizada pela spec 004
+- **Revisão:** em 27/12/2026, R11 alterada, com os critérios CA23 e CA24, e R1 atualizada pela spec 004. Depois da revisão do Codex, R23 esclarecida e R25 nova, com os critérios CA25 a CA27
 
 ## Objetivo
 
@@ -68,7 +68,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 - **R13.** Com faixa de preço, o menor e o maior valor são simulados.
 - **R14.** Com preço à vista e parcelado, a resposta mostra a diferença em reais e em percentual.
 - **R22.** Se a compra usar mais do que a reserva de hoje, a resposta traz um ponto de atenção: ela só fecha se os próximos aportes acontecerem. É um aviso, não uma proibição.
-- **R23.** Em compra parcelada que não cabe só no saldo livre, a resposta diz quanto seria preciso cortar por mês, do mês atual até a última parcela, para não usar a reserva.
+- **R23.** Em compra parcelada que não cabe só no saldo livre, a resposta diz quanto seria preciso cortar por mês, do mês atual até a última parcela, para não usar a reserva nesse período. O texto deixa claro que a conta vai só até a última parcela, porque outra compra confirmada pode usar a reserva depois.
 - **R15.** A resposta mostra consequências e nunca manda comprar ou não comprar.
 
 ### Compras em sequência
@@ -78,6 +78,7 @@ E, sobre a compra: descrição, preço (ou faixa de preço), mês e forma de pag
 - **R18.** Confirmar a mesma simulação duas vezes gera uma única compra.
 - **R24.** Cada simulação recebe um número único, e a confirmação usa esse número. O mesmo número com dados diferentes é recusado.
 - **R19.** O preço precisa ser maior que zero, com no máximo duas casas decimais, e o número de parcelas, pelo menos 1.
+- **R25.** Não dá para simular uma compra em um mês que já passou, nem parcelada. Confirmar é diferente: a compra parcelada simulada no mês anterior ainda pode ser confirmada, porque a primeira parcela não venceu.
 
 ## Cenário dos exemplos
 
@@ -115,6 +116,9 @@ Cada critério vira pelo menos um teste.
 | CA22 | e confirma com o número de uma compra já confirmada, mas outro preço | é recusado, e a compra original não muda |
 | CA23 | R$ 3.000 à vista em janeiro, com outra compra de R$ 1.000 já confirmada para janeiro | sem tirar mais nada da reserva, caberia em junho |
 | CA24 | R$ 700 à vista em janeiro, com outra compra de R$ 5.000 já confirmada para abril | sem tirar mais nada da reserva, caberia em maio: antes disso, usaria o dinheiro separado para abril |
+| CA25 | em fevereiro, uma compra de janeiro, à vista ou em 12 vezes | é recusado, e a mensagem aponta o mês |
+| CA26 | R$ 3.600 em 6 vezes, em janeiro, e só confirma em fevereiro | a compra é confirmada |
+| CA27 | R$ 3.000 em 3 vezes, comprando em janeiro, com outra compra de R$ 4.000 já confirmada para junho | seria preciso cortar R$ 50 por mês para não usar a reserva até a última parcela, em abril; em junho, ainda saem R$ 2.600 |
 
 Para mudanças de valor e renda eventual:
 

@@ -2,6 +2,7 @@
 
 - **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
+- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20
 
 ## Objetivo
 
@@ -26,7 +27,7 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
 ### Entender o pedido
 
 - **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular. Número que faz parte do nome do produto, como o 17 de "iPhone 17", não é preço.
-- **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total.
+- **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total. Se a pessoa disser também o preço, ele precisa bater com as parcelas: o valor dito tem de ser o de uma das parcelas da divisão, em que a primeira é a maior (spec 002, R7). Vale o preço dito. Se não bater, o pedido é recusado.
 - **R3.** Sem forma de pagamento, a compra é à vista. Sem mês, vale o mês atual.
 - **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
@@ -73,8 +74,9 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA17 | "Quais compras já confirmei?", com a compra do CA5 da spec 002 confirmada | mostra o tablet: R$ 3.600 em 6 pagamentos, de fevereiro a julho de 2027. A IA é chamada uma única vez e não recebe a lista |
 | CA18 | o mesmo do CA17, sem nenhuma compra confirmada | diz que ainda não há compras confirmadas |
 | CA19 | "Quais compras já confirmei? E se eu comprar um fone de 200 reais?" | nada é executado, e a resposta pede um pedido por vez |
+| CA20 | "Uma TV de 1.000 reais em 3 vezes de 333,33" | simula R$ 1.000, com a primeira parcela de R$ 333,34 e as outras de R$ 333,33 |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13 e CA16 a CA19 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13 e CA16 a CA20 também rodam com a IA de verdade em um teste à parte, só quando pedido. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
 
 ## Escolha do provedor
 
