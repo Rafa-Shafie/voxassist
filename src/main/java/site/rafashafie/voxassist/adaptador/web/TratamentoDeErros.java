@@ -14,6 +14,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import site.rafashafie.voxassist.aplicacao.CompromissoNaoEncontradoException;
 import site.rafashafie.voxassist.aplicacao.ConfirmacaoDivergenteException;
+import site.rafashafie.voxassist.aplicacao.IaIndisponivelException;
 import site.rafashafie.voxassist.aplicacao.SituacaoIncompletaException;
 import site.rafashafie.voxassist.dominio.RegraVioladaException;
 
@@ -46,6 +47,11 @@ class TratamentoDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail naoEncontrado(CompromissoNaoEncontradoException erro) {
         return problema(HttpStatus.NOT_FOUND, "Não encontrado", erro.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail iaIndisponivel(IaIndisponivelException erro) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "IA indisponível", erro.getMessage());
     }
 
     @Override

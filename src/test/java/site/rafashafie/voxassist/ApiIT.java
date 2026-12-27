@@ -35,8 +35,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Percorre a API inteira, do JSON ao banco, no cenário fictício das specs. */
-@SpringBootTest
+/** Percorre a API inteira, do JSON ao banco, no cenário fictício das specs e sem chave de IA. */
+@SpringBootTest(properties = "voxassist.ia.chave=")
 @AutoConfigureMockMvc
 @Import({BancoDeTeste.class, ApiIT.RelogioFixo.class})
 class ApiIT {
@@ -281,6 +281,18 @@ class ApiIT {
                 .andExpect(jsonPath("$.erros[0].campo").value("mes"));
         enviar(put(caminho), "{'descricao': 'Tablet', 'preco': 100, 'mes': '2026-12'}")
                 .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    @DisplayName("Spec 004, CA12: sem chave de IA, o comando explica, e a simulação comum funciona")
+    void comandoSemChaveDeIa() throws Exception {
+        cadastrarCenario();
+
+        enviar(post("/comandos"), "{'frase': 'E se eu comprar um tablet de 3 mil reais?'}")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("IA indisponível"));
+
+        simular("{'descricao': 'Tablet', 'preco': 3000}").andExpect(status().isOk());
     }
 
     @Test
