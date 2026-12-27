@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ContextConsumer;
+import org.springframework.core.io.ClassPathResource;
 import site.rafashafie.voxassist.aplicacao.TipoDeAudio;
 import site.rafashafie.voxassist.aplicacao.Transcricao;
 import site.rafashafie.voxassist.aplicacao.Voz;
@@ -60,6 +61,21 @@ class VozComIaDeVerdadeTest {
         });
     }
 
+    @Test
+    @DisplayName("CA1 e R1: transcreve e entende um WebM com som Opus, gravado pelo Chrome")
+    void webmDoNavegador() throws Throwable {
+        // A mesma frase do tablet, falada pela IA e regravada pelo navegador: não é a voz de ninguém
+        byte[] webm = new ClassPathResource("voz/tablet.webm").getContentAsByteArray();
+        comAIaDeVerdade(contexto -> {
+            String transcrita = contexto.getBean(Transcricao.class).transcrever(webm, TipoDeAudio.WEBM);
+            System.out.printf("%nTranscrito do WebM: %s%n", transcrita);
+            DadosDaFrase dados = entender(contexto, transcrita);
+
+            assertThat(dados.descricao()).containsIgnoringCase("tablet");
+            assertThat(precoDe(dados)).isEqualTo(Dinheiro.emReais("3000.00"));
+        });
+    }
+
     /** Os beans e adaptadores da aplicação, com os modelos e os tempos do application.yml. */
     private static void comAIaDeVerdade(ContextConsumer<AssertableApplicationContext> teste) throws Throwable {
         String chave = System.getenv("GEMINI_API_KEY");
@@ -69,8 +85,10 @@ class VozComIaDeVerdadeTest {
 
     private static DadosDaFrase falarEEntender(AssertableApplicationContext contexto, String nome, String frase)
             throws IOException {
-        String transcrita = falarEOuvir(contexto, nome, frase);
+        return entender(contexto, falarEOuvir(contexto, nome, frase));
+    }
 
+    private static DadosDaFrase entender(AssertableApplicationContext contexto, String transcrita) {
         FerramentasDeMentira ferramentas = new FerramentasDeMentira();
         contexto.getBean(AssistenteComIa.class).atender(transcrita, ferramentas);
         assertThat(ferramentas.simuladas).as("simulação pedida a partir de: %s", transcrita).hasSize(1);

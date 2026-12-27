@@ -2,12 +2,14 @@ package site.rafashafie.voxassist.aplicacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ClassPathResource;
 
 /** O começo de cada arquivo, com um caractere por byte (spec 005, R1). */
 class TipoDeAudioTest {
@@ -76,6 +78,15 @@ class TipoDeAudioTest {
 
         assertThat(TipoDeAudio.de(bytes(assinatura + "x".repeat(56) + "webm"))).contains(TipoDeAudio.WEBM);
         assertThat(TipoDeAudio.de(bytes(assinatura + "x".repeat(57) + "webm"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA1 e R1: reconhece um WebM com som Opus, gravado pelo Chrome")
+    void webmDoNavegador() throws IOException {
+        byte[] webm = new ClassPathResource("voz/tablet.webm").getContentAsByteArray();
+
+        assertThat(new String(webm, StandardCharsets.ISO_8859_1)).contains("A_OPUS").doesNotContain("V_VP");
+        assertThat(TipoDeAudio.de(webm)).contains(TipoDeAudio.WEBM);
     }
 
     private static byte[] bytes(String comeco) {
