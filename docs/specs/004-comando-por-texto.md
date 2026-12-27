@@ -12,31 +12,32 @@ Simular uma compra a partir de uma frase comum, como "e se eu comprar um tablet 
 ## Como funciona
 
 1. A pessoa envia uma frase.
-2. A IA separa os dados da compra: descrição, preço, parcelas e mês.
-3. O código confere os dados e faz a simulação da spec 002.
-4. O código monta a resposta em português, com os números da simulação.
+2. A IA separa os dados da compra (descrição, preço, parcelas e mês) e, com eles, chama a ferramenta "simular compra". Isso se chama *tool calling*: a IA escolhe a ferramenta, e quem a executa é o código.
+3. A ferramenta confere os dados, faz a simulação da spec 002 e monta a resposta em português.
+4. A resposta da ferramenta vai direto para a pessoa, sem voltar à IA. No Spring AI, é a opção `returnDirect`.
 
 ## Regras
 
 ### Entender o pedido
 
-- **R1.** A IA só separa o que a pessoa disse. Se faltar o preço, a resposta pede o preço, e nada é simulado.
+- **R1.** A IA só separa o que a pessoa disse e não inventa o que falta. Sem preço, ela chama a ferramenta sem ele, e o código pede o preço, sem simular.
 - **R2.** A IA não faz contas. Em "12 vezes de 300 reais", ela informa 12 e 300, e o código calcula o total.
 - **R3.** Sem forma de pagamento, a compra é à vista. Sem mês, vale o mês atual.
 - **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
 - **R6.** A frase tem de 1 a 500 caracteres. Fora disso, é recusada sem chamar a IA.
+- **R15.** Cada frase simula uma compra. Se a IA chamar a ferramenta mais de uma vez, nada é simulado, e a resposta pede uma compra por vez.
 
 ### Responder
 
 - **R7.** A resposta traz o texto, a compra que foi entendida e a simulação completa, para a pessoa notar se algo foi entendido errado.
-- **R8.** O texto é montado pelo código. Assim, nenhum número pode ser inventado, e o resultado da simulação não vai para o provedor de IA.
+- **R8.** Todo texto que a pessoa lê é escrito pelo código. O resultado da ferramenta não volta à IA, que por isso não pode mudar os números nem recebe o resultado da simulação.
 - **R9.** O texto mostra consequências e nunca manda comprar ou não comprar (spec 002, R15).
-- **R10.** Se o pedido não for uma simulação de compra, a resposta diz o que o assistente sabe fazer.
+- **R10.** Se a IA não chamar a ferramenta, o que ela escreveu é descartado, e uma resposta pronta diz o que o assistente sabe fazer.
 
 ### Segurança
 
-- **R11.** O comando por texto nunca salva nada. Para confirmar, a pessoa usa o número da simulação, como hoje.
+- **R11.** O comando por texto nunca salva nada: a única ferramenta que a IA recebe é a de simular. Para confirmar, a pessoa usa o número da simulação, como hoje.
 - **R12.** O provedor recebe só a frase e as instruções. Renda, saldos, compromissos e compras confirmadas não são enviados.
 - **R13.** A chave da IA fica em variável de ambiente, nunca no repositório. A frase não vai para os logs.
 - **R14.** Se a IA falhar, demorar demais, atingir o limite de uso ou estiver sem chave, a resposta explica isso. O resto da API continua funcionando.
@@ -59,8 +60,11 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA10 | uma frase vazia ou com 501 caracteres | é recusado sem chamar a IA |
 | CA11 | o mesmo do CA1, sem dados cadastrados | lista o que falta informar (spec 003, CA1) |
 | CA12 | o mesmo do CA1, com a IA fora do ar, no limite ou sem chave | explica que a IA está indisponível, e a simulação comum continua funcionando |
+| CA13 | "Um tablet de 3 mil e uma TV de 2 mil" | nada é simulado, e a resposta pede uma compra por vez |
+| CA14 | o mesmo do CA1 | a IA é chamada uma única vez e não recebe o resultado da simulação |
+| CA15 | uma frase em que a IA responde "cabe, pode comprar" sem chamar a ferramenta | esse texto não chega à pessoa; ela recebe a resposta pronta da R10 |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9 também rodam com a IA de verdade em um teste à parte, só quando pedido.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9 e de CA13 também rodam com a IA de verdade em um teste à parte, só quando pedido.
 
 ## Escolha do provedor
 
@@ -75,17 +79,17 @@ Preços consultados em 27/12/2026, em dólar. O projeto precisa de três coisas:
 
 **Custo estimado de 1.000 comandos na OpenAI:** cerca de US$ 0,35 só com texto (`gpt-6-luna`) e US$ 5,60 com áudio (`gpt-transcribe` e `tts-1`). A conta supõe, por comando, 2.000 tokens de entrada, 300 de saída, 10 segundos de áudio e uma resposta de 300 caracteres. O Claude Haiku 5.5 custa o mesmo que o `gpt-6-luna` no texto.
 
-**Recomendação: Google Gemini, no uso gratuito.** É o único da lista que faz as três partes sem custo, e o Spring AI 2.1, feito para o Spring Boot 4.2 deste projeto, já tem integração com ele.
+**Escolhido: Google Gemini, no uso gratuito.** É o único da lista que faz as três partes sem custo, e o Spring AI 2.1, feito para o Spring Boot 4.2 deste projeto, já tem integração com ele.
 
 - **Cuidado:** os termos do uso gratuito pedem para não enviar dados pessoais ou confidenciais. Desenvolvimento e demonstração usam só dados fictícios. Para uso real, é preciso o plano pago, em que os dados não são usados para melhorar os produtos.
 - **A conferir ao criar a conta:** o limite diário dos modelos de texto e de voz, que aparece no painel do Google AI Studio, e se é pedido cartão. Para transcrição, a documentação informa 300 pedidos por dia.
 - **Plano B:** OpenAI, com US$ 5. A IA fica atrás de uma porta da arquitetura, então a troca não mexe nas regras.
 
-Fontes: [preços](https://aistudio.google.com/docs/pricing), [limites](https://aistudio.google.com/docs/rate-limits) e [termos](https://aistudio.google.com/docs/terms) do Gemini; [preços](https://developers.openai.com/api/docs/pricing) e [crédito mínimo](https://help.openai.com/en/articles/8264778) da OpenAI; [limites da Groq](https://console.groq.com/docs/rate-limits); [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview); [Spring AI 2.1](https://spring.io/blog/2026/11/20/spring-ai-2-1-0-GA-available-now/).
+Fontes: [preços](https://aistudio.google.com/docs/pricing), [limites](https://aistudio.google.com/docs/rate-limits) e [termos](https://aistudio.google.com/docs/terms) do Gemini; [preços](https://developers.openai.com/api/docs/pricing) e [crédito mínimo](https://help.openai.com/en/articles/8264778) da OpenAI; [limites da Groq](https://console.groq.com/docs/rate-limits); [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview); [Spring AI 2.1](https://spring.io/blog/2026/11/20/spring-ai-2-1-0-GA-available-now/) e [`returnDirect`](https://docs.spring.io/spring-ai/reference/api/tools/tool-calling-advisor.html).
 
 ## O que muda na spec 002
 
-A R1 diz que a IA "entende o pedido e explica o resultado". Com a R8 desta spec, a IA só entende o pedido, e o código explica. Se esta spec for aprovada, a R1 será atualizada.
+A R1 diz que a IA "entende o pedido e explica o resultado". Com a R8 desta spec, a IA só entende o pedido e chama a ferramenta, e o código explica. Se esta spec for aprovada, a R1 será atualizada.
 
 ## Fora desta spec
 
