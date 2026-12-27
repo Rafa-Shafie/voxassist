@@ -6,3 +6,4 @@ O que apareceu nas revisões e ficou para depois. Nada daqui é construído sem 
 |---|---|---|
 | Spec 004, revisão do Codex em 27/12/2026 | Recusar quantidade zero ou negativa também quando a pessoa diz o total, como em "zero cadeiras por 400 reais no total" | o valor simulado é o que a pessoa disse, e o fluxo não quebra |
 | Spec 004, teste com a IA de verdade em 27/12/2026 | Entender "daqui a um ano" sem perguntar o mês, como no antigo CA29 | a IA nem sempre informa o mês, e perguntar é aceitável |
+| Spec 005, revisão em 27/12/2026 | Recusar vídeo dentro de MP4 ou WebM, que hoje passa como áudio | aceito por enquanto: o tipo é conferido só pelo começo do arquivo, que é igual no áudio e no vídeo |
