@@ -3,6 +3,7 @@ package site.rafashafie.voxassist.aplicacao;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -56,6 +57,46 @@ class ComandoServiceTest {
         String frase = "a".repeat(500);
         RespostaDoComando resposta = RespostaDoComando.soTexto("resposta da ferramenta");
         when(assistente.atender(any(), any())).thenReturn(Optional.of(resposta));
+
+        assertThat(comandos.executar(frase)).isSameAs(resposta);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Computador de 12 mil em 10 vezes, ou 10.990 no total à vista",
+        "Duas cadeiras, 360 reais no total à vista",
+        "Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista",
+        "Duas cadeiras, 360 reais à vista no total",
+        "Duas cadeiras, 360 reais no total, à vista",
+        "Duas cadeiras, 360 reais à vista, no total",
+        "Duas cadeiras, 360 reais à vista , no total",
+        "duas cadeiras 360 reais no total a vista",
+        "DUAS CADEIRAS, 360 REAIS NO TOTAL À VISTA",
+        "Duas cadeiras, 360 reais No Total  À Vista.",
+        "Duas cadeiras, 360 reais no\u00a0total a\u0300 vista"})
+    @DisplayName("CA33 e R18: \"no total\" colado em \"à vista\" pede para dizer só um, sem chamar a IA")
+    void totalColadoEmAVista(String frase) {
+        RespostaDoComando resposta = comandos.executar(frase);
+
+        assertThat(resposta.texto())
+                .contains("Nada foi simulado", "Diga só um dos dois")
+                .contains("duas cadeiras por 360 reais no total")
+                .contains("computador de 12 mil em 10 vezes, ou 10.990 à vista");
+        assertThat(resposta.simulacao()).isEmpty();
+        verifyNoInteractions(assistente, simulacoes, compras);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada",
+        "Duas cadeiras por 400 reais no total",
+        "Duas cadeiras por 360 reais no total",
+        "Computador de 12 mil em 10 vezes, ou 10.990 à vista",
+        "Duas cadeiras à vista por 400 reais no total"})
+    @DisplayName("CA28 e R18: separados, ou só um dos dois, a frase vai para a IA")
+    void totalLongeDeAVista(String frase) {
+        RespostaDoComando resposta = RespostaDoComando.soTexto("resposta da ferramenta");
+        when(assistente.atender(eq(frase), any())).thenReturn(Optional.of(resposta));
 
         assertThat(comandos.executar(frase)).isSameAs(resposta);
     }

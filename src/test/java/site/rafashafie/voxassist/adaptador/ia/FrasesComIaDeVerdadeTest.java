@@ -158,26 +158,11 @@ class FrasesComIaDeVerdadeTest {
     @DisplayName("CA28 e CA32: o total dito não é multiplicado")
     void totalDito() {
         assertThat(pedido("Duas cadeiras por 400 reais no total").preco()).isEqualTo(Dinheiro.emReais("400.00"));
-        assertThat(pedido("Duas cadeiras, 360 reais no total à vista").preco())
-                .isEqualTo(Dinheiro.emReais("360.00"));
 
         PedidoDeCompra parcelado = pedido("Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada");
         assertThat(parcelado.preco()).isEqualTo(Dinheiro.emReais("400.00"));
         assertThat(parcelado.parcelas()).contains(4);
         assertThat(ferramentas.simuladas.getFirst().ignoraOPrecoAVista()).isTrue();
-    }
-
-    @Test
-    @DisplayName("CA33: o \"no total\" do preço à vista vale só para ele")
-    void totalDoPrecoAVista() {
-        PedidoDeCompra computador = pedido("Computador de 12 mil em 10 vezes, ou 10.990 no total à vista");
-        assertThat(computador.preco()).isEqualTo(Dinheiro.emReais("12000.00"));
-        assertThat(computador.precoAVista()).contains(Dinheiro.emReais("10990.00"));
-
-        PedidoDeCompra cadeiras =
-                pedido("Duas cadeiras por 400 reais no total em 4 vezes, ou 360 no total à vista");
-        assertThat(cadeiras.preco()).isEqualTo(Dinheiro.emReais("400.00"));
-        assertThat(cadeiras.parcelas()).contains(4);
     }
 
     @Test

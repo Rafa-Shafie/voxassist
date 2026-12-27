@@ -2,8 +2,8 @@
 
 - **Status:** aprovada pelo Rafael em 27/12/2026
 - **Data:** 27/12/2026
-- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA26. Na última rodada, R4, R13 e R17 completadas, com os critérios CA27 a CA32. Depois do teste com a IA de verdade, R17 e os critérios CA21 a CA23, CA25 a CA28 e CA32 simplificados, e CA33 novo: o código mostra a conta em vez de perguntar. No segundo teste, a IA omitiu um campo em três frases: por isso, a descrição e as parcelas passaram a ser obrigatórias para ela (R1 e R3), e o CA29 saiu
-- **Congelada:** depois dessa rodada, só entra erro que mostre número errado ou quebre o fluxo. O resto vai para a [lista de ideias](../ideias.md). Em 27/12/2026, descongelada só para essa simplificação e para a correção dos campos obrigatórios
+- **Revisão:** em 27/12/2026, R2 completada, com o critério CA20, e R17 nova, com os critérios CA21 a CA26. Na última rodada, R4, R13 e R17 completadas, com os critérios CA27 a CA32. Depois do teste com a IA de verdade, R17 e os critérios CA21 a CA23, CA25 a CA28 e CA32 simplificados, e CA33 novo: o código mostra a conta em vez de perguntar. No segundo teste, a IA omitiu um campo em três frases: por isso, a descrição e as parcelas passaram a ser obrigatórias para ela (R1 e R3), e o CA29 saiu. No terceiro teste, a IA errou os valores de frases com "no total à vista": por isso, a R18 é nova, e a R17 e o CA33 mudaram
+- **Congelada:** depois dessa rodada, só entra erro que mostre número errado ou quebre o fluxo. O resto vai para a [lista de ideias](../ideias.md). Em 27/12/2026, descongelada só para essa simplificação e para a correção dos campos obrigatórios e, depois, só para a R18
 
 ## Objetivo
 
@@ -33,12 +33,13 @@ Simular uma compra ou consultar as já confirmadas a partir de uma frase comum, 
   - **Sem a quantidade:** em "cadeiras de 200 reais cada", vale uma, e o texto mostra R$ 200.
   - **Total dito:** em "duas cadeiras por 400 no total", vale o total, sem multiplicar.
   - **Parcelas:** "10 vezes de 50" é a compra inteira, R$ 500. Se não bater com o preço das unidades ou com o total dito, o pedido é recusado.
-  - **Preço à vista:** com várias unidades, o código não o compara com o parcelado e diz isso no texto. Se a pessoa disser "no total" sobre o preço à vista, com uma ou várias unidades, esse total vale só para ele.
+  - **Preço à vista:** com várias unidades, o código não o compara com o parcelado e diz isso no texto. "No total" junto de "à vista" segue a R18.
   - **Descrição:** a IA informa só o nome, "cadeiras". Com mais de uma unidade, o código escreve "2 × cadeiras" no texto e na compra. Com uma, fica só o nome.
 - **R3.** Sem forma de pagamento, a compra é à vista. O número de parcelas a IA sempre informa: 1 é à vista, 0 é parcelado sem dizer em quantas vezes, e o código pergunta. Sem mês, vale o mês atual.
 - **R4.** Mês sem ano é o próximo a chegar, contando o atual. Quem resolve a data é o código. "Ano que vem", sem mês, não diz o mês, e o código pergunta.
 - **R5.** Os dados que a IA separou passam pelas mesmas validações de um pedido comum.
 - **R6.** A frase tem de 1 a 500 caracteres. Fora disso, é recusada sem chamar a IA.
+- **R18.** Se a frase tiver "no total" colado em "à vista", em qualquer ordem, o código não chama a IA e nada é simulado. A resposta pede para dizer só um dos dois, com exemplos. Entre eles pode haver só espaço ou vírgula, e acento e maiúscula não importam. Vale também para o comando por voz. Se houver outra palavra no meio, como no CA28, a frase segue para a IA.
 - **R15.** Cada frase faz uma coisa só. Se a IA chamar mais de uma ferramenta, ou a mesma mais de uma vez, nada é executado, e a resposta pede um pedido por vez.
 
 ### Responder
@@ -91,11 +92,11 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA27 | "Duas cadeiras de 200 reais" | o mesmo do CA21 |
 | CA28 | "Duas cadeiras por 400 reais no total em 4 vezes, ou 180 à vista cada" | simula R$ 400 em 4 vezes e diz que não compara com o preço à vista |
 | CA32 | "Duas cadeiras por 400 reais no total" | simula R$ 400, sem multiplicar |
-| CA33 | "Computador de 12 mil em 10 vezes, ou 10.990 no total à vista" | o mesmo do CA2: compara R$ 12.000 com R$ 10.990 |
+| CA33 | "Computador de 12 mil em 10 vezes, ou 10.990 no total à vista" ou "Duas cadeiras, 360 reais à vista, no total" | nada é simulado, a IA não é chamada, e a resposta pede para dizer só "no total" ou só "à vista", com exemplos |
 | CA30 | o mesmo do CA1, com o provedor recusando por limite de uso | o log mostra o código 429, sem a frase, a mensagem do provedor nem a chave |
 | CA31 | "Uma cadeira de 200 reais" | simula R$ 200, e a compra se chama "cadeira", sem "1 ×" |
 
-Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13, CA16 a CA23, CA25 a CA28 e CA31 a CA33 também rodam com a IA de verdade em um teste à parte, só quando pedido e com uma pausa entre os pedidos, para respeitar o limite por minuto. Ao falhar, ele mostra todos os dados que a IA informou. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
+Os testes automáticos usam uma IA falsa, para não depender de internet nem gastar o limite. As frases de CA1 a CA9, CA13, CA16 a CA23, CA25 a CA28, CA31 e CA32 também rodam com a IA de verdade em um teste à parte, só quando pedido e com uma pausa entre os pedidos, para respeitar o limite por minuto. Ao falhar, ele mostra todos os dados que a IA informou. Só ele prova que a IA entende a frase, como no caso do iPhone 17, e por isso precisa passar antes da entrega.
 
 ## Escolha do provedor
 

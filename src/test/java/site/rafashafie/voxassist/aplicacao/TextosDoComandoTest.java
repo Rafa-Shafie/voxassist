@@ -211,6 +211,7 @@ class TextosDoComandoTest {
                 TextosDoComando.dasCompras(List.of()),
                 TextosDoComando.doQueFalta(List.of("o preço")),
                 TextosDoComando.deUmPedidoPorVez(),
+                TextosDoComando.deTotalColadoEmAVista(),
                 TextosDoComando.doQueSeiFazer(),
                 TextosDoComando.doQueSeiFazerFalado(),
                 TextosDoComando.deAudioSemFala(),

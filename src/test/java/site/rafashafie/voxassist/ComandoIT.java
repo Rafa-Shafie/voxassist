@@ -206,16 +206,18 @@ class ComandoIT {
     }
 
     @Test
-    @DisplayName("CA33: o \"no total\" do preço à vista vale só para ele")
-    void totalDoPrecoAVista() throws Exception {
+    @DisplayName("CA33: \"no total\" colado em \"à vista\" pede para dizer só um, sem chamar a IA nem simular")
+    void totalColadoEmAVista() throws Exception {
         cadastrarCenario();
-        ia.vaiChamar("simularCompra {'descricao': 'computador', 'preco': 12000, 'parcelas': 10, "
-                + "'precoAVista': 10990, 'totalDito': 10990}");
+        ia.vaiChamar("simularCompra {'descricao': 'computador', 'preco': 1200, 'parcelas': 10, "
+                + "'precoAVista': 10990}");
 
         comando("Computador de 12 mil em 10 vezes, ou 10.990 no total à vista")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.simulacao.compra.preco").value(12000.0))
-                .andExpect(jsonPath("$.texto", containsString("1.010,00")));
+                .andExpect(jsonPath("$.texto", containsString("Diga só um dos dois")))
+                .andExpect(jsonPath("$.simulacao").isEmpty());
+
+        assertThat(ia.recebidos()).isEmpty();
     }
 
     @Test

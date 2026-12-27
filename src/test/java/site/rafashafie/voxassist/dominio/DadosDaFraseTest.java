@@ -267,20 +267,15 @@ class DadosDaFraseTest {
     }
 
     @Test
-    @DisplayName("CA33 e R17: o \"no total\" do preço à vista não é o total da compra parcelada")
-    void totalDoPrecoAVista() {
-        DadosDaFrase uma = unidades(null, "12000", 10, null, "10990", "10990");
-        assertThat(uma.oQueFalta()).isEmpty();
-        assertThat(uma.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("12000.00"));
-        assertThat(uma.paraPedido(JANEIRO).precoAVista()).contains(Dinheiro.emReais("10990.00"));
-
-        for (DadosDaFrase varias : List.of(
+    @DisplayName("R17: se o total dito for só o do preço à vista, é recusado, sem escolher um dos valores")
+    void recusaTotalQueSoBateComOPrecoAVista() {
+        for (DadosDaFrase dados : List.of(
+                unidades(null, "12000", 10, null, "10990", "10990"),
                 unidades(2, "200", 4, null, "360", "360"),
-                unidades(2, null, 4, "100", "360", "360"),
-                unidades(2, null, 4, null, "360", "400"))) {
-            assertThat(varias.oQueFalta()).isEmpty();
-            assertThat(varias.ignoraOPrecoAVista()).isTrue();
-            assertThat(varias.paraPedido(JANEIRO).preco()).isEqualTo(Dinheiro.emReais("400.00"));
+                unidades(2, null, 4, "100", "360", "360"))) {
+            assertThatThrownBy(() -> dados.paraPedido(JANEIRO))
+                    .isInstanceOf(RegraVioladaException.class)
+                    .hasMessageContaining("não batem");
         }
     }
 

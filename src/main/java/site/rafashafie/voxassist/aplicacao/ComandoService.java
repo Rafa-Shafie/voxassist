@@ -1,8 +1,10 @@
 package site.rafashafie.voxassist.aplicacao;
 
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import site.rafashafie.voxassist.dominio.DadosDaFrase;
 import site.rafashafie.voxassist.dominio.PedidoDeCompra;
@@ -13,6 +15,10 @@ import site.rafashafie.voxassist.dominio.RegraVioladaException;
 public class ComandoService {
 
     private static final int TAMANHO_DA_FRASE = 500;
+    /** Com só espaço ou vírgula entre os dois. É conferido sem os acentos (spec 004, R18). */
+    private static final Pattern TOTAL_COLADO_EM_A_VISTA = Pattern.compile(
+            "\\bno\\s+total(\\s*,\\s*|\\s+)a\\s+vista\\b|\\ba\\s+vista(\\s*,\\s*|\\s+)no\\s+total\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
 
     private final Assistente assistente;
     private final SimulacaoService simulacoes;
@@ -32,6 +38,9 @@ public class ComandoService {
             throw new RegraVioladaException(
                     "frase", "A frase deve ter de 1 a " + TAMANHO_DA_FRASE + " caracteres");
         }
+        if (temTotalColadoEmAVista(frase)) {
+            return RespostaDoComando.soTexto(TextosDoComando.deTotalColadoEmAVista());
+        }
         try {
             return assistente.atender(frase, new FerramentasDoComando())
                     .orElseGet(() -> RespostaDoComando.soTexto(TextosDoComando.doQueSeiFazer())
@@ -39,6 +48,11 @@ public class ComandoService {
         } catch (MaisDeUmPedidoException erro) {
             return RespostaDoComando.soTexto(TextosDoComando.deUmPedidoPorVez());
         }
+    }
+
+    private static boolean temTotalColadoEmAVista(String frase) {
+        String semAcentos = Normalizer.normalize(frase, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return TOTAL_COLADO_EM_A_VISTA.matcher(semAcentos).find();
     }
 
     /** Só leem e calculam (R11). */

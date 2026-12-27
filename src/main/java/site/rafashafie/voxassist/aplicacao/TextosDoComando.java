@@ -90,6 +90,13 @@ final class TextosDoComando {
         return "Nada foi executado. Envie um pedido por vez.";
     }
 
+    /** A IA errava o valor quando os dois vinham juntos (spec 004, R18). */
+    static String deTotalColadoEmAVista() {
+        return "Nada foi simulado, porque a frase junta \"no total\" e \"à vista\". Diga só um dos dois. "
+                + "Por exemplo: \"duas cadeiras por 360 reais no total\" "
+                + "ou \"computador de 12 mil em 10 vezes, ou 10.990 à vista\".";
+    }
+
     /** O que o assistente sabe fazer e como confirmar uma compra (R10 e CA7). */
     static String doQueSeiFazer() {
         return O_QUE_SEI_FAZER + "Para confirmar uma compra, use PUT /compras/{número da simulação} "

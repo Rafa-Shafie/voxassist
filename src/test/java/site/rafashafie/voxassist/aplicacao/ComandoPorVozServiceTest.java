@@ -98,6 +98,23 @@ class ComandoPorVozServiceTest {
         verifyNoInteractions(simulacoes);
     }
 
+    @Test
+    @DisplayName("Spec 004, CA33 e R18: \"no total à vista\" falado pede para dizer só um, sem escolher a ferramenta")
+    void totalColadoEmAVista() {
+        String frase = "Duas cadeiras, 360 reais no total à vista";
+        ouvir(frase);
+        aVozFunciona();
+
+        RespostaPorVoz resposta = comandos.executar(AUDIO, true);
+
+        assertThat(resposta.frase()).isEqualTo(frase);
+        assertThat(resposta.resposta().texto()).contains("Diga só um dos dois");
+        assertThat(resposta.resposta().simulacao()).isEmpty();
+        assertThat(resposta.audio()).contains(FALADO);
+        verify(voz).falar(resposta.resposta().texto());
+        verifyNoInteractions(assistente, simulacoes);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "  \n "})
     @DisplayName("CA3: sem fala, pede para falar de novo, sem voz, e só a transcrição é chamada")

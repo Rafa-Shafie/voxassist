@@ -40,7 +40,7 @@ public record DadosDaFrase(
         if (descricao == null || descricao.isBlank()) {
             falta.add("o que você quer comprar");
         }
-        if (precoDito() == null && valorDaParcela == null && totalDaCompra() == null) {
+        if (precoDito() == null && valorDaParcela == null && totalDito == null) {
             falta.add("o preço");
         }
         if (faltaONumeroDeParcelas()) {
@@ -83,14 +83,6 @@ public record DadosDaFrase(
         return um != null && outro != null && um.compareTo(outro) == 0;
     }
 
-    /** Em "12 mil em 10 vezes, ou 10.990 no total à vista", o total dito é o do preço à vista (R17). */
-    private BigDecimal totalDaCompra() {
-        boolean haPrecoParcelado = preco == null ? valorDaParcela != null : !iguais(preco, totalDito);
-        boolean ehDoPrecoAVista =
-                temPrecoAVistaParaComparar() && haPrecoParcelado && iguais(precoAVista, totalDito);
-        return ehDoPrecoAVista ? null : totalDito;
-    }
-
     /** Só deve ser chamado se não faltar nada. */
     public PedidoDeCompra paraPedido(YearMonth mesAtual) {
         Optional<Dinheiro> aVista = Optional.empty();
@@ -128,7 +120,7 @@ public record DadosDaFrase(
 
     /** Em "duas cadeiras por 400 no total", a IA pode informar 400 também como preço. */
     private boolean repeteOTotal() {
-        return iguais(precoDito(), totalDaCompra());
+        return iguais(precoDito(), totalDito);
     }
 
     /** Quem escreve a quantidade é o código, porque a IA nem sempre a repete na descrição (R17). */
@@ -138,7 +130,7 @@ public record DadosDaFrase(
 
     /** O total dito ou a conta das unidades ou das parcelas (R2 e R17). Os valores ditos precisam bater. */
     private Dinheiro total() {
-        Dinheiro total = totalDaCompra() == null ? null : emReais(totalDaCompra());
+        Dinheiro total = totalDito == null ? null : emReais(totalDito);
         if (precoDito() != null && !repeteOTotal()) {
             Dinheiro dasUnidades = totalDasUnidades();
             if (total != null && !total.equals(dasUnidades)) {
