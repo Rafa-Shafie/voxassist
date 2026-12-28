@@ -314,6 +314,28 @@ class TelaIT {
     }
 
     @Test
+    @DisplayName("R23: os meses já apertados que são separados não viram um período só")
+    void separaOsMesesApertadosDistantes() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        assertThat(elemento("#compra-entendida")).containsText("Tablet");
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar")).hasText("Compra confirmada");
+        simular("Um sofá de 4 mil em junho",
+                "simularCompra {'descricao': 'Sofá', 'preco': 4000, 'mes': 6, 'ano': 2027}");
+        assertThat(elemento("#compra-entendida")).containsText("Sofá");
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar")).hasText("Compra confirmada");
+
+        simular("Um fone de 100 reais", "simularCompra {'descricao': 'Fone', 'preco': 100}");
+
+        assertThat(elemento("#compra-entendida")).containsText("Fone");
+        assertThat(elemento("#ja-apertado")).hasText("Mesmo sem esta compra, o saldo livre não bastaria "
+                + "em janeiro de 2027 e em junho de 2027.");
+    }
+
+    @Test
     @DisplayName("R10: parcelar pelo mesmo preço ou por menos aparece sem sinal trocado")
     void mostraADiferencaZeroOuNegativa() {
         cadastrarCenario();
