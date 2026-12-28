@@ -173,7 +173,15 @@ Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, Flyway, springdoc-openapi
 
 ## O que aprendi
 
-<!-- Rafael escreve esta parte antes da entrega. -->
+**O que eu sei explicar agora e não sabia antes.** Aprendi a escrever uma spec antes do código: decidir as regras, dar exemplos com números e transformar cada exemplo em teste. Usei agentes de IA para escrever o código. O meu papel foi definir as regras, aprovar as specs e testar o resultado. Também entendi a arquitetura hexagonal: os cálculos ficam separados da web, do banco e da IA, por isso deu para criar a página sem levar nenhuma conta para ela. E entendi o Tool Calling: a IA não faz a simulação, ela só escolhe uma função do código e preenche os dados que entendeu da frase.
+
+**O que deu errado e como descobri.** No primeiro teste de voz, ouvi um barulhinho no fim do áudio. O Gemini já mandava um WAV pronto, e o programa colocava um segundo cabeçalho nele. Em outro teste com a IA de verdade, "duas cadeiras, 360 reais no total à vista" virou R$ 360 por cadeira, o que daria R$ 720. Ajustar as instruções da IA não resolveu. Agora, com "no total à vista", o código pede para reformular a frase, sem chamar a IA.
+
+Já com a página pronta, um tablet que devia caber apareceu como "Não cabe". A conta estava certa, e o cadastro, errado: eu tinha enviado o mesmo compromisso três vezes. As revisões também acharam o que os testes não mostravam. Em uma falha rara, por exemplo, o microfone podia ficar ligado. Para corrigir, o primeiro passo foi escrever um teste que falhava.
+
+**Por que a IA não faz as contas.** Ela pode entender a mesma frase de formas diferentes, e com dinheiro isso não serve. A IA entende o pedido, e o código calcula em centavos inteiros. Assim, os mesmos dados dão sempre o mesmo resultado, e dá para testar. A resposta mostra o que foi entendido, e nada é salvo sem confirmação.
+
+**O que eu faria diferente.** Pensaria melhor no problema antes da primeira spec. Comecei por um registro de gastos, percebi que ele seria pouco útil para mim e mudei para a simulação de compras. Também testaria com a IA de verdade mais cedo, porque os testes com a IA falsa passavam e não mostravam esses erros. E faria o cadastro avisar quando um compromisso parece repetido.
 
 ## Origem
 
