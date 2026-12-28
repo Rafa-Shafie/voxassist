@@ -89,9 +89,12 @@ elemento("confirmar").addEventListener("click", async () => {
       simulacaoConfirmada = null;
       resultado.mostrarConfirmacao("livre", erro);
     } else {
-      // Já veio outro pedido, e o botão não é mais desta compra.
-      aviso.textContent = `${desta.compra.descricao}: a compra não foi confirmada. ${erro.message}`;
+      // Já veio outro pedido, e o botão não é mais desta compra. A resposta pode ter se perdido
+      // depois de salvar: a lista mostra o que vale, para ninguém confirmar a mesma compra de novo.
+      aviso.textContent = `Não consegui saber se a compra foi confirmada: ${desta.compra.descricao}. `
+        + "Confira na lista de compras confirmadas.";
       aviso.hidden = false;
+      carregarCompras();
     }
     return;
   }

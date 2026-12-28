@@ -617,8 +617,8 @@ class TelaIT {
     }
 
     @Test
-    @DisplayName("R12 e R13: a confirmação que falha depois de outro pedido é avisada, sem mexer no resultado novo")
-    void avisaAFalhaDaConfirmacaoAntiga() {
+    @DisplayName("R12 e R13: se a resposta da confirmação se perde depois de outro pedido, avisa e atualiza a lista")
+    void avisaQueAConfirmacaoAntigaSePerdeu() {
         cadastrarCenario();
         abrir();
         simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
@@ -630,12 +630,16 @@ class TelaIT {
 
         simular("Uma TV de 3.600 em 6 vezes", "simularCompra {'descricao': 'TV', 'preco': 3600, 'parcelas': 6}");
         assertThat(elemento("#compra-entendida")).containsText("TV");
+        // O servidor salva, mas a resposta não chega à página
+        seguros.getFirst().fetch();
         seguros.getFirst().abort();
 
-        assertThat(elemento("#aviso-microfone")).containsText("Tablet: a compra não foi confirmada.");
+        assertThat(elemento("#aviso-microfone")).hasText(
+                "Não consegui saber se a compra foi confirmada: Tablet. Confira na lista de compras confirmadas.");
+        assertThat(elemento("#compras-lista li")).containsText("Tablet");
         assertThat(elemento("#confirmar")).hasText("Confirmar esta compra");
         assertThat(elemento("#confirmar-erro")).isHidden();
-        assertThat(comprasNoBanco()).isZero();
+        assertThat(comprasNoBanco()).isEqualTo(1);
     }
 
     @Test
