@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nada de outros sites, e nenhum código escrito dentro da página (spec 006, R21 e R22) -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+  <title>VoxAssist</title>
+  <meta name="description" content="Fale uma compra e veja o que acontece com o seu dinheiro.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preload" href="fonte/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="js/pagina.js"></script>
+</head>
+<!-- data-etapa: pronto, ouvindo, pensando, resultado ou erro -->
+<body data-etapa="pronto">
+<main>
+
+  <section class="pedido" aria-labelledby="pergunta">
+    <div class="topo">
+      <p class="marca">VoxAssist</p>
+      <a href="#compras">Compras confirmadas</a>
+    </div>
+
+    <h1 id="pergunta">O que você está pensando em comprar?</h1>
+    <p class="apoio">Fale o que é, o preço e em quantas vezes. Eu mostro o que acontece com o seu dinheiro.</p>
+
+    <div class="falar">
+      <button id="microfone" class="microfone" type="button" aria-label="Falar">
+        <svg class="icone-microfone" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="17" y="4" width="14" height="25" rx="7"/>
+          <path d="M9 22a15 15 0 0 0 30 0M24 37v7"/>
+        </svg>
+        <svg class="icone-parar" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="12" y="12" width="24" height="24" rx="5"/>
+        </svg>
+      </button>
+      <p id="etapa" class="etapa" role="status">Toque e fale</p>
+      <div id="ondas" class="ondas" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p id="aviso-microfone" class="aviso" role="alert" hidden></p>
+    </div>
+
+    <form id="formulario" class="escrever" novalidate>
+      <label for="frase">Prefere escrever?</label>
+      <div class="campo">
+        <input id="frase" type="text" maxlength="500" autocomplete="off" enterkeyhint="send"
+               placeholder="Um tablet de 3 mil em 6 vezes">
+        <button id="simular" type="submit">Simular</button>
+      </div>
+    </form>
+
+    <label class="opcao">
+      <input id="ouvir-resposta" type="checkbox" checked>
+      <span>Ler a resposta em voz alta quando eu falar</span>
+    </label>
+    <p class="privacidade">O áudio e a frase vão para o Google. Se você pedir para ouvir, o texto da resposta também vai.
+      Use só valores de teste. O áudio não fica guardado.</p>
+  </section>
+
+  <section id="painel" class="painel" aria-label="Resultado" tabindex="-1">
+
+    <!-- Antes do primeiro pedido -->
+    <div id="inicio" class="inicio">
+      <h2>O resultado aparece aqui</h2>
+      <p>Você vai ver se a compra cabe, quanto sairia da sua reserva e em que mês ela caberia sem usá-la.</p>
+      <p class="exemplos-titulo">Você pode dizer, por exemplo:</p>
+      <ul class="exemplos">
+        <li>“E se eu comprar um tablet de 3 mil reais?”</li>
+        <li>“Computador de 12 mil em 10 vezes, ou 10.990 à vista”</li>
+        <li>“Quais compras já confirmei?”</li>
+      </ul>
+    </div>
+
+    <!-- Enquanto a resposta não chega -->
+    <div id="pensando" class="pensando" hidden>
+      <p class="pensando-titulo">Fazendo as contas…</p>
+      <div class="esboco" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+
+    <!-- A frase entendida e o botão de ouvir valem para o resultado, a pergunta e o erro -->
+    <div id="cabecalho" class="cabecalho" hidden>
+      <p id="frase-entendida" class="frase-entendida" hidden>Você disse: <q id="frase-dita"></q></p>
+      <button id="ouvir" class="botao-claro" type="button" hidden>
+        <svg class="icone-tocar" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+        <svg class="icone-pausar" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>
+        <span id="ouvir-texto">Ouvir a resposta</span>
+      </button>
+    </div>
+    <p id="aviso-voz" class="aviso" hidden>Não consegui gerar o áudio desta resposta. O resultado está completo aqui na tela.</p>
+
+    <!-- Pergunta da API, consulta de compras ou erro -->
+    <div id="mensagem" class="mensagem" hidden>
+      <h2 id="mensagem-titulo"></h2>
+      <p id="mensagem-texto"></p>
+      <ul id="mensagem-falta" hidden></ul>
+      <p id="mensagem-cadastro" hidden><a href="swagger-ui.html">Cadastrar no Swagger</a></p>
+      <button id="tentar" class="botao" type="button" hidden>Tentar de novo</button>
+    </div>
+
+    <!-- Simulação -->
+    <article id="simulacao" class="simulacao" aria-labelledby="titulo" hidden>
+      <h2 id="titulo"></h2>
+      <p id="resumo" class="resumo"></p>
+      <p id="compra-entendida" class="compra-entendida"></p>
+
+      <figure id="grafico" class="grafico" hidden>
+        <figcaption id="grafico-titulo"></figcaption>
+        <ol id="grafico-meses"></ol>
+      </figure>
+
+      <dl id="numeros" class="numeros" hidden>
+        <div id="corte" hidden>
+          <dt id="corte-valor"></dt>
+          <dd>é quanto cortar, até a última parcela, para não usar a reserva</dd>
+        </div>
+        <div id="diferenca" hidden>
+          <dt id="diferenca-valor"></dt>
+          <dd id="diferenca-texto"></dd>
+        </div>
+        <div id="primeiro-mes" hidden>
+          <dt id="primeiro-mes-valor"></dt>
+          <dd>é o primeiro mês em que caberia à vista sem tirar mais nada da reserva</dd>
+        </div>
+      </dl>
+
+      <p id="atencao" class="atencao" hidden><strong>Ponto de atenção:</strong> esta compra usa mais do que a sua reserva
+        de hoje. A conta só fecha se você continuar investindo nos próximos meses.</p>
+
+      <div class="confirmacao">
+        <button id="confirmar" class="botao" type="button">Confirmar esta compra</button>
+        <p id="confirmar-nota" role="status">Nada é salvo até você confirmar. Depois, ela passa a contar nas próximas simulações.</p>
+      </div>
+      <p id="confirmar-erro" class="aviso" role="alert" hidden></p>
+
+      <details class="completa">
+        <summary>Ver a resposta completa</summary>
+        <p id="texto-completo"></p>
+      </details>
+    </article>
+
+    <section id="compras" class="compras" aria-labelledby="compras-titulo" tabindex="-1">
+      <h2 id="compras-titulo">Compras confirmadas</h2>
+      <p id="compras-aviso">Nenhuma por enquanto.</p>
+      <ul id="compras-lista" hidden></ul>
+    </section>
+  </section>
+
+</main>
+</body>
+</html>
