@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.within;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
@@ -890,6 +891,83 @@ class TelaIT {
     }
 
     @Test
+    @DisplayName("R1, R3 e R18: se as ondas falham, a gravação segue sem elas, e o microfone é desligado no fim")
+    void gravaMesmoSemAsOndas() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        pagina.addInitScript("""
+                const pedir = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                navigator.mediaDevices.getUserMedia = async opcoes => window.fluxo = await pedir(opcoes);
+                AudioContext.prototype.createMediaStreamSource = () => {
+                    throw new DOMException('falhou', 'NotSupportedError');
+                };""");
+        pagina.navigate(endereco());
+
+        falar(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+
+        verTitulo(USA_A_RESERVA);
+        conferirOAudioEnviado();
+        assertThat(pagina.evaluate("window.fluxo.getTracks().map(trilha => trilha.readyState)"))
+                .isEqualTo(List.of("ended"));
+    }
+
+    @Test
+    @DisplayName("R14: a lista pedida ao abrir a página, se atrasar, não apaga a compra recém-confirmada")
+    void ignoraAListaAtrasada() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        List<Route> atrasados = new ArrayList<>();
+        List<APIResponse> antigas = new ArrayList<>();
+        pagina.route("**/compras", rota -> {
+            if (atrasados.isEmpty()) {
+                atrasados.add(rota);
+                antigas.add(rota.fetch());
+            } else {
+                rota.resume();
+            }
+        });
+        pagina.navigate(endereco());
+        pagina.waitForCondition(() -> !antigas.isEmpty());
+
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+        elemento("#confirmar").click();
+        assertThat(elemento("#compras-lista li")).containsText("Tablet");
+        atrasados.getFirst().fulfill(new Route.FulfillOptions().setResponse(antigas.getFirst()));
+
+        conferirQueAListaTem("Tablet");
+    }
+
+    @Test
+    @DisplayName("R14: a lista que vem com a consulta, se atrasar, não apaga a compra recém-confirmada")
+    void ignoraAConsultaAtrasada() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+        List<Route> confirmacoes = new ArrayList<>();
+        pagina.route("**/compras/*", confirmacoes::add);
+        elemento("#confirmar").click();
+        pagina.waitForCondition(() -> !confirmacoes.isEmpty());
+
+        // A consulta é respondida antes de a compra ser salva, mas só chega à página depois
+        List<Route> consultas = new ArrayList<>();
+        List<APIResponse> antigas = new ArrayList<>();
+        pagina.route("**/comandos", rota -> {
+            consultas.add(rota);
+            antigas.add(rota.fetch());
+        });
+        simular("Quais compras já confirmei?", "consultarComprasConfirmadas {}");
+        pagina.waitForCondition(() -> !antigas.isEmpty());
+        confirmacoes.getFirst().resume();
+        assertThat(elemento("#compras-lista li")).containsText("Tablet");
+        consultas.getFirst().fulfill(new Route.FulfillOptions().setResponse(antigas.getFirst()));
+
+        esperarEtapa("resultado");
+        conferirQueAListaTem("Tablet");
+    }
+
+    @Test
     @DisplayName("R21 e R22: a página recusa código escrito dentro dela e pedido a outro site")
     void bloqueiaCodigoEOutrosSites() {
         abrir();
@@ -1121,6 +1199,13 @@ class TelaIT {
                             + '" ' + razao.toFixed(2));
                 }""");
         assertThat((List<?>) fracos).isEmpty();
+    }
+
+    /** Dá tempo para a lista atrasada chegar e, se houvesse erro, apagar a compra. */
+    private void conferirQueAListaTem(String compra) {
+        pagina.waitForTimeout(500);
+        assertThat(elemento("#compras-lista li")).hasCount(1);
+        assertThat(elemento("#compras-lista li")).containsText(compra);
     }
 
     private void conferirQueNadaSeMexe() {

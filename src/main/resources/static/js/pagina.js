@@ -28,6 +28,9 @@ let simulacao = null;
 // A simulação que está sendo salva ou já foi, para o segundo toque não fazer nada.
 let simulacaoConfirmada = null;
 let som = null;
+// Os pedidos que podem trazer a lista de compras são numerados, para um atrasado não apagar o mais novo.
+let pedidosDeLista = 0;
+let listaMostrada = 0;
 
 microfone.addEventListener("click", () => {
   if (ocupado) {
@@ -107,10 +110,14 @@ elemento("confirmar").addEventListener("click", async () => {
 carregarCompras();
 
 async function carregarCompras() {
-  try {
-    resultado.mostrarCompras(await listarCompras());
-  } catch {
-    resultado.mostrarCompras(null);
+  const numero = ++pedidosDeLista;
+  mostrarLista(numero, await listarCompras().catch(() => null));
+}
+
+function mostrarLista(numero, compras) {
+  if (numero > listaMostrada) {
+    listaMostrada = numero;
+    resultado.mostrarCompras(compras);
   }
 }
 
@@ -157,8 +164,9 @@ async function enviar(pedir, { frase = null, comVoz = false }) {
   irPara("pensando", "Pensando…");
   resultado.limpar();
   resultado.mostrarPensando();
+  const numero = ++pedidosDeLista;
   try {
-    mostrar(await pedir(), comVoz);
+    mostrar(await pedir(), comVoz, numero);
   } catch (erro) {
     fraseParaRepetir = frase;
     resultado.mostrarErro(erro);
@@ -169,14 +177,14 @@ async function enviar(pedir, { frase = null, comVoz = false }) {
   irAoPainel();
 }
 
-function mostrar(resposta, comVoz) {
+function mostrar(resposta, comVoz, numero) {
   resultado.mostrarResposta(resposta, comVoz);
   simulacao = resposta.simulacao;
   if (simulacao) {
     resultado.mostrarConfirmacao("livre");
   }
   if (resposta.compras) {
-    resultado.mostrarCompras(resposta.compras);
+    mostrarLista(numero, resposta.compras);
   }
   irPara("resultado", "Pronto. Toque para falar de novo");
   if (resposta.audio) {

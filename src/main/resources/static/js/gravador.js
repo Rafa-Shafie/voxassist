@@ -42,10 +42,7 @@ export async function gravar({ aoMedir, aoPassarTempo, aoTerminar }) {
     throw new MicrofoneIndisponivel((MOTIVOS[erro.name] ?? "Não consegui usar o microfone.") + PODE_ESCREVER);
   }
 
-  const contexto = new AudioContext();
-  const analisador = contexto.createAnalyser();
-  contexto.createMediaStreamSource(fluxo).connect(analisador);
-  const amostras = new Uint8Array(analisador.fftSize);
+  const medidor = criarMedidor(fluxo);
 
   const parar = () => {
     if (gravador.state === "recording") {
@@ -61,8 +58,7 @@ export async function gravar({ aoMedir, aoPassarTempo, aoTerminar }) {
       parar();
       return;
     }
-    analisador.getByteTimeDomainData(amostras);
-    aoMedir(volume(amostras));
+    aoMedir(medidor.volume());
     aoPassarTempo(Math.ceil(restam));
   }, INTERVALO_EM_MS);
 
@@ -71,7 +67,7 @@ export async function gravar({ aoMedir, aoPassarTempo, aoTerminar }) {
   gravador.onstop = () => {
     clearInterval(relogio);
     soltar(fluxo);
-    contexto.close();
+    medidor.fechar();
     // O splice esvazia a lista: o áudio não fica guardado aqui (R18).
     aoTerminar(new Blob(partes.splice(0), { type: gravador.mimeType }));
   };
@@ -82,6 +78,27 @@ export async function gravar({ aoMedir, aoPassarTempo, aoTerminar }) {
 /** Desliga o microfone, para a luz dele apagar. */
 function soltar(fluxo) {
   fluxo?.getTracks().forEach((trilha) => trilha.stop());
+}
+
+/** As ondas são só enfeite: se o navegador não conseguir medir, a gravação segue sem elas. */
+function criarMedidor(fluxo) {
+  let contexto;
+  try {
+    contexto = new AudioContext();
+    const analisador = contexto.createAnalyser();
+    contexto.createMediaStreamSource(fluxo).connect(analisador);
+    const amostras = new Uint8Array(analisador.fftSize);
+    return {
+      volume() {
+        analisador.getByteTimeDomainData(amostras);
+        return volume(amostras);
+      },
+      fechar: () => contexto.close(),
+    };
+  } catch {
+    contexto?.close();
+    return { volume: () => 0, fechar() {} };
+  }
 }
 
 /** A média quadrática (RMS) das amostras, em que 128 é o silêncio. */
