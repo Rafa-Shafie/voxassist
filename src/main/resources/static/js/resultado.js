@@ -149,10 +149,11 @@ function mostrarGrafico({ compra, usoDaReserva }) {
   escrever("grafico-titulo", `Quanto sai da reserva em cada mês${variosAnos ? "" : ` de ${ano}`}, em reais`);
   $("grafico-meses").replaceChildren(...meses.map((mes, posicao) =>
     itemDoGrafico(mes, saidas.get(mes), maior, variosAnos && (posicao === 0 || mes.endsWith("-01")))));
-  const grafico = $("grafico");
-  grafico.dataset.meses = meses.length;
-  grafico.classList.toggle("muitos", meses.length > 12);
-  grafico.classList.toggle("varios", meses.length > 6);
+  // Com muitos meses, ou com valores longos em vários, as colunas ficariam estreitas demais para os números
+  const varios = meses.length > 6;
+  const valoresLongos = Math.max(...[...saidas.values()].map((sai) => reais(sai, { simbolo: false }).length)) > 5;
+  $("grafico").classList.toggle("varios", varios);
+  $("grafico").classList.toggle("muitos", meses.length > 12 || varios && valoresLongos);
 }
 
 /** @param sai indefinido no mês em que nada sai da reserva */

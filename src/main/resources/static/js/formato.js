@@ -8,7 +8,8 @@ export function reais(valor, { simbolo = true } = {}) {
   const casas = Number.isInteger(valor) ? 0 : 2;
   const numero = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })
     .format(valor);
-  return simbolo ? `R$ ${numero}` : numero;
+  // Espaço que não quebra: o "R$" nunca fica sozinho no fim da linha
+  return simbolo ? `R$\u00a0${numero}` : numero;
 }
 
 /** 9.2 vira "9,2%". */
