@@ -85,10 +85,13 @@ elemento("confirmar").addEventListener("click", async () => {
   try {
     await confirmarCompra(desta);
   } catch (erro) {
-    // Se já chegou outra resposta, o botão é da simulação nova.
     if (desta === simulacao) {
       simulacaoConfirmada = null;
       resultado.mostrarConfirmacao("livre", erro);
+    } else {
+      // Já veio outro pedido, e o botão não é mais desta compra.
+      aviso.textContent = `${desta.compra.descricao}: a compra não foi confirmada. ${erro.message}`;
+      aviso.hidden = false;
     }
     return;
   }
@@ -113,6 +116,7 @@ async function comecarAOuvir() {
   // Antes de gravar, para o microfone não pegar a resposta anterior.
   descartarSom();
   travar(true);
+  etapa.textContent = "Abrindo o microfone…";
   try {
     gravacao = await gravar({ aoMedir: ondular, aoPassarTempo: avisarDoFim, aoTerminar: enviarGravacao });
   } catch (erro) {
@@ -156,7 +160,7 @@ async function enviar(pedir, { frase = null, comVoz = false }) {
     fraseParaRepetir = frase;
     resultado.mostrarErro(erro);
     tentar.textContent = frase === null ? "Falar de novo" : "Tentar de novo";
-    irPara("erro", "Toque e fale");
+    irPara("erro", "Não deu certo. Toque para falar");
   }
   travar(false);
   irAoPainel();

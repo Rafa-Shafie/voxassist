@@ -323,8 +323,7 @@ h1 {
   background: #22356b;
 }
 
-[data-etapa="ouvindo"] .campo button,
-[data-etapa="pensando"] .campo button {
+.campo button[aria-disabled="true"] {
   background: #4a5982;
 }
 
@@ -817,6 +816,14 @@ h1 {
 }
 
 @media (max-width: 600px) {
+  .campo input {
+    padding: 0 8px;
+  }
+
+  .campo button {
+    padding: 0 16px;
+  }
+
   .cabecalho {
     flex-direction: column;
     gap: 14px;

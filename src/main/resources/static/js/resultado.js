@@ -115,15 +115,20 @@ function mostrarSimulacao(simulacao, textoCompleto) {
 }
 
 /** Os pedaços da frase de resumo, com o valor em destaque. */
-function resumo({ resultado, usoDaReserva, totalQueSaiDaReserva, totalQueFalta }) {
+function resumo({ resultado, usoDaReserva, totalQueSaiDaReserva, totalQueFalta, mesesApertadosSemACompra }) {
+  if (resultado === "CABE") {
+    return ["Nada sai da sua reserva."];
+  }
+  // Os totais da API são da conta inteira: se já havia aperto antes, não são só desta compra.
+  const jaApertado = mesesApertadosSemACompra.length > 0;
+  const inicio = jaApertado ? "Somando esta compra ao que já estava previsto, " : "";
   if (resultado === "NAO_CABE") {
-    return ["Faltam ", criar("strong", reais(totalQueFalta)), ", mesmo usando a reserva."];
+    return [`${inicio}${jaApertado ? "faltam" : "Faltam"} `, criar("strong", reais(totalQueFalta)),
+      ", mesmo usando a reserva."];
   }
-  if (resultado === "CABE_USANDO_A_RESERVA") {
-    const quando = periodo(usoDaReserva[0].mes, usoDaReserva.at(-1).mes);
-    return ["Saem ", criar("strong", reais(totalQueSaiDaReserva)), ` da sua reserva, ${quando}.`];
-  }
-  return ["Nada sai da sua reserva."];
+  const quando = periodo(usoDaReserva[0].mes, usoDaReserva.at(-1).mes);
+  return [`${inicio}${jaApertado ? "saem" : "Saem"} `, criar("strong", reais(totalQueSaiDaReserva)),
+    ` da sua reserva, ${quando}.`];
 }
 
 function compraEntendida({ descricao, preco, parcelas, mes }) {
@@ -184,7 +189,7 @@ function mesesEntre(primeiro, ultimo) {
   return meses;
 }
 
-function mostrarNumeros({ resultado, corteMensalNecessario, custoDeParcelar, primeiroMesSemReserva }) {
+function mostrarNumeros({ compra, resultado, corteMensalNecessario, custoDeParcelar, primeiroMesSemReserva }) {
   const temCorte = corteMensalNecessario > 0;
   mostrar("corte", temCorte);
   if (temCorte) {
@@ -207,6 +212,9 @@ function mostrarNumeros({ resultado, corteMensalNecessario, custoDeParcelar, pri
   if (temMes) {
     const extenso = mesPorExtenso(primeiroMesSemReserva);
     escrever("primeiro-mes-valor", extenso[0].toUpperCase() + extenso.slice(1));
+    // A API procura o mês com o preço da compra, e não com o preço à vista informado.
+    escrever("primeiro-mes-texto",
+      `é o primeiro mês em que ${reais(compra.preco)} caberiam à vista sem tirar mais nada da reserva`);
   }
 
   mostrar("numeros", temCorte || temDiferenca || temMes);
