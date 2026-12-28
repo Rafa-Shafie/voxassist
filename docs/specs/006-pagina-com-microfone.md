@@ -1,6 +1,6 @@
 # Spec 006: Página com microfone
 
-- **Status:** aprovada pelo Rafael em 27/12/2026
+- **Status:** aprovada pelo Rafael em 27/12/2026, com a R23 acrescentada em 28/12/2026
 - **Data:** 27/12/2026
 
 ## Objetivo
@@ -36,6 +36,7 @@ A API não ganha regra nem campo novo.
 - **R8.** O título diz a consequência, sem mandar comprar ou não: "Cabe no seu saldo livre", "Cabe, mas usando a reserva" ou "Não cabe". No último caso, mostra quanto falta.
 - **R9.** Quando a compra usa a reserva, um gráfico mostra quanto sai em cada mês. Os valores também aparecem escritos.
 - **R10.** Corte por mês, diferença para o preço à vista, primeiro mês sem a reserva e ponto de atenção só aparecem quando a API os devolve e fazem sentido para a compra. O texto completo da API fica sempre disponível.
+- **R23.** Se algum mês já ficaria apertado mesmo sem a compra, a página diz isso logo abaixo do resumo, com os meses que a API devolve. Meses seguidos aparecem juntos, como "de março a maio de 2027". Sem mês apertado, o aviso não aparece.
 - **R11.** Se a API fizer uma pergunta, como "qual é o preço?", a página mostra o texto no lugar do resultado, sem botão de confirmar.
 - **R12.** Pedido recusado, dados faltando no cadastro, IA indisponível e servidor fora do ar mostram uma explicação simples, e a pessoa pode tentar de novo.
 
@@ -80,6 +81,7 @@ Usam o cenário da spec 002, em janeiro de 2027.
 | CA14 | usa só o teclado | consegue escrever, simular e confirmar |
 | CA15 | a voz falha, mas o resultado chega | vê o resultado e o aviso, sem botão de ouvir |
 | CA16 | abre a página | nenhum pedido sai para outro site |
+| CA17 | confirma o tablet de R$ 3.000 e simula uma TV de R$ 3.600 em 6 vezes | vê que, mesmo sem a TV, o saldo livre não bastaria em janeiro de 2027 |
 
 Os testes da tela usam respostas de IA falsas. Antes da entrega, o Rafael também faz à mão um pedido por voz com a IA de verdade, no Chrome.
 
@@ -87,7 +89,7 @@ Os testes da tela usam respostas de IA falsas. Antes da entrega, o Rafael també
 
 - **Disposição:** duas áreas lado a lado. À esquerda, com 40% da largura, o pedido; à direita, o resultado. No celular, o pedido fica em cima e o resultado embaixo.
 - **Microfone:** é o maior elemento, um círculo de 168 pixels. Enquanto ouve, um anel pulsa em volta e uma linha de pontos vira ondas.
-- **Resultado, de cima para baixo:** frase entendida e botão de ouvir, título, resumo, gráfico, três números, ponto de atenção, confirmar e compras confirmadas.
+- **Resultado, de cima para baixo:** frase entendida e botão de ouvir, título, resumo, meses já apertados, gráfico, três números, ponto de atenção, confirmar e compras confirmadas.
 - **Letra:** Figtree, com licença OFL. Texto de 16 pixels ou mais; rótulos e avisos, 14 ou mais.
 - **Botões:** altura mínima de 44 pixels.
 
