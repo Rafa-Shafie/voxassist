@@ -18,20 +18,65 @@ export class ErroDaApi extends Error {
 
 /** POST /comandos */
 export async function enviarFrase(frase) {
-  throw new Error("a construir");
+  return pedir("comandos", emJson("POST", { frase }));
 }
 
 /** POST /comandos/audio?voz=... */
 export async function enviarAudio(gravacao, comVoz) {
-  throw new Error("a construir");
+  const formulario = new FormData();
+  formulario.append("audio", gravacao);
+  return pedir(`comandos/audio?voz=${comVoz}`, { method: "POST", body: formulario });
 }
 
 /** PUT /compras/{id da simulação} */
 export async function confirmarCompra(simulacao) {
-  throw new Error("a construir");
+  return pedir(`compras/${simulacao.id}`, emJson("PUT", simulacao.compra));
 }
 
 /** GET /compras */
 export async function listarCompras() {
-  throw new Error("a construir");
+  return pedir("compras");
+}
+
+function emJson(metodo, corpo) {
+  return { method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) };
+}
+
+async function pedir(endereco, opcoes) {
+  let resposta;
+  let corpo;
+  try {
+    resposta = await fetch(endereco, opcoes);
+    corpo = await resposta.text();
+  } catch {
+    throw new ErroDaApi("Não consegui falar com o servidor", "Confira se a aplicação está no ar e tente de novo.");
+  }
+  const dados = lerJson(corpo);
+  if (resposta.ok && dados) {
+    return dados;
+  }
+  throw new ErroDaApi(
+    tituloDe(resposta.status, dados),
+    dados?.detail ?? "A aplicação não conseguiu atender e não explicou o motivo. Tente de novo.",
+    { frase: dados?.frase, falta: dados?.falta },
+  );
+}
+
+/** Nulo se o corpo não for JSON. */
+function lerJson(corpo) {
+  try {
+    return JSON.parse(corpo);
+  } catch {
+    return null;
+  }
+}
+
+function tituloDe(status, problema) {
+  if (status === 409 && problema?.falta) {
+    return "Falta cadastrar seus dados";
+  }
+  if (status === 503) {
+    return "A IA está indisponível";
+  }
+  return [400, 413, 422].includes(status) ? "Não deu para simular" : "Algo deu errado";
 }

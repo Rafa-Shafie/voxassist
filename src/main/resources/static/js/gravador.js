@@ -7,6 +7,16 @@ export const LIMITE_EM_SEGUNDOS = 30;
 export class MicrofoneIndisponivel extends Error {
 }
 
+const TIPO_PREFERIDO = "audio/webm;codecs=opus";
+const INTERVALO_EM_MS = 80;
+// A fala fica bem abaixo de 1: sem este ganho, as ondas quase não se mexem.
+const GANHO_DO_VOLUME = 4;
+const PODE_ESCREVER = " Você pode escrever a frase.";
+const MOTIVOS = {
+  NotAllowedError: "Você não permitiu o microfone. Dá para liberar no cadeado ao lado do endereço.",
+  NotFoundError: "Nenhum microfone foi encontrado.",
+};
+
 /**
  * Começa a gravar.
  *
@@ -17,5 +27,68 @@ export class MicrofoneIndisponivel extends Error {
  * @throws MicrofoneIndisponivel
  */
 export async function gravar({ aoMedir, aoPassarTempo, aoTerminar }) {
-  throw new Error("a construir");
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    throw new MicrofoneIndisponivel("Este navegador não consegue gravar áudio." + PODE_ESCREVER);
+  }
+  let fluxo;
+  let gravador;
+  try {
+    fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const opcoes = MediaRecorder.isTypeSupported(TIPO_PREFERIDO) ? { mimeType: TIPO_PREFERIDO } : {};
+    gravador = new MediaRecorder(fluxo, opcoes);
+    gravador.start();
+  } catch (erro) {
+    soltar(fluxo);
+    throw new MicrofoneIndisponivel((MOTIVOS[erro.name] ?? "Não consegui usar o microfone.") + PODE_ESCREVER);
+  }
+
+  const contexto = new AudioContext();
+  const analisador = contexto.createAnalyser();
+  contexto.createMediaStreamSource(fluxo).connect(analisador);
+  const amostras = new Uint8Array(analisador.fftSize);
+
+  const parar = () => {
+    if (gravador.state === "recording") {
+      gravador.stop();
+    }
+  };
+
+  // Vale o tempo decorrido, e não a contagem de batidas: o navegador as atrasa numa aba escondida.
+  const inicio = performance.now();
+  const relogio = setInterval(() => {
+    const restam = LIMITE_EM_SEGUNDOS - (performance.now() - inicio) / 1000;
+    if (restam <= 0) {
+      parar();
+      return;
+    }
+    analisador.getByteTimeDomainData(amostras);
+    aoMedir(volume(amostras));
+    aoPassarTempo(Math.ceil(restam));
+  }, INTERVALO_EM_MS);
+
+  const partes = [];
+  gravador.ondataavailable = (evento) => partes.push(evento.data);
+  gravador.onstop = () => {
+    clearInterval(relogio);
+    soltar(fluxo);
+    contexto.close();
+    // O splice esvazia a lista: o áudio não fica guardado aqui (R18).
+    aoTerminar(new Blob(partes.splice(0), { type: gravador.mimeType }));
+  };
+
+  return { parar };
+}
+
+/** Desliga o microfone, para a luz dele apagar. */
+function soltar(fluxo) {
+  fluxo?.getTracks().forEach((trilha) => trilha.stop());
+}
+
+/** A média quadrática (RMS) das amostras, em que 128 é o silêncio. */
+function volume(amostras) {
+  let soma = 0;
+  for (const amostra of amostras) {
+    soma += ((amostra - 128) / 128) ** 2;
+  }
+  return Math.min(1, Math.sqrt(soma / amostras.length) * GANHO_DO_VOLUME);
 }
