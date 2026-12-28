@@ -4,7 +4,11 @@ API de orçamento por voz que responde: **"o que acontece com o meu dinheiro se 
 
 Você descreve uma compra, e o assistente simula os próximos meses e diz se ela cabe, se cabe usando a reserva ou se não cabe. Todo número é calculado pelo código. A IA só entende o pedido e, se você quiser, lê a resposta em voz alta.
 
-Já dá para cadastrar os dados, simular e confirmar compras pela API, e simular ou consultar compras escrevendo ou falando uma frase comum. A resposta pode vir também em voz.
+Numa página com microfone, você fala ou escreve a frase, vê o resultado, ouve a resposta e confirma a compra. O cadastro dos dados é feito pela API.
+
+![A página do VoxAssist](docs/pagina.png)
+
+*Resultado de uma simulação, com valores fictícios.*
 
 ## O que este projeto acrescenta
 
@@ -18,9 +22,12 @@ Você precisa do Java 21 e do Docker aberto. O Maven é baixado pelo próprio pr
 |---|---|---|
 | Testes rápidos, sem Docker | `.\mvnw.cmd test` | `./mvnw test` |
 | Todos os testes | `.\mvnw.cmd verify` | `./mvnw verify` |
+| Testes rápidos e os da tela | `.\mvnw.cmd verify "-Dit.test=TelaIT"` | `./mvnw verify -Dit.test=TelaIT` |
 | Subir a aplicação | `.\mvnw.cmd spring-boot:run` | `./mvnw spring-boot:run` |
 
-Com a aplicação no ar, abra <http://localhost:8080/swagger-ui.html> para ver e testar a API pelo navegador.
+Com a aplicação no ar, abra <http://localhost:8080> para usar a página, e <http://localhost:8080/swagger-ui.html> para ver e testar a API pelo navegador.
+
+Os testes da tela usam o Google Chrome instalado no computador e um microfone falso. Eles não baixam outro navegador.
 
 ### Teste rápido
 
@@ -53,7 +60,18 @@ Nunca coloque a chave em um arquivo do projeto.
   - No comando por voz, o Gemini recebe também o áudio e, se você pedir voz, o texto da resposta. Esse texto traz valores da simulação, quanto resta da reserva ou as compras confirmadas. Renda, compromissos e o resto do cadastro não são enviados.
 - Uma gravação da sua voz é um dado pessoal. Para testar, prefira uma voz gerada por computador e valores fictícios.
 
-### Testar o fluxo principal, do áudio à resposta
+### Testar o fluxo principal, pela página
+
+1. Suba a aplicação com a chave da IA configurada.
+2. Cadastre os dados do "Teste rápido" (passos 1 a 4) pelo Swagger.
+3. Abra <http://localhost:8080> no Chrome, toque no microfone e permita o uso.
+4. Diga "E se eu comprar um tablet de 3 mil reais?" e toque de novo para parar. A gravação também para sozinha aos 30 segundos.
+5. Confira a frase entendida e o resultado, e ouça a resposta.
+6. Toque em "Confirmar esta compra". Ela aparece na lista e passa a contar nas próximas simulações.
+
+Sem microfone, escreva a frase e tecle Enter. Nada é salvo antes de você confirmar, e o áudio não fica guardado.
+
+### Testar o mesmo fluxo pela API
 
 1. Cadastre os dados do "Teste rápido" (passos 1 a 4).
 2. Tenha um arquivo de áudio com a frase "E se eu comprar um tablet de 3 mil reais?". Aceita WAV, MP3, M4A, OGG, WebM ou FLAC, até 10 MB. O teste da voz com a IA de verdade (abaixo) cria um em `target/voz/tablet.wav`, com voz de computador.
@@ -130,6 +148,7 @@ Não há login nesta versão. Por isso, a aplicação só aceita acesso do próp
 
 Cada funcionalidade começa por uma spec, que descreve o comportamento e os critérios de aceite. Os critérios viram testes.
 
+- [Spec 006: página com microfone](docs/specs/006-pagina-com-microfone.md)
 - [Spec 005: comando por voz](docs/specs/005-comando-por-voz.md)
 - [Spec 004: comando por texto com IA](docs/specs/004-comando-por-texto.md)
 - [Spec 003: cadastrar a situação financeira](docs/specs/003-cadastrar-situacao-financeira.md)
@@ -146,9 +165,11 @@ A arquitetura é hexagonal, e testes falham se uma parte passar a depender de ou
 | `adaptador.banco` | Guarda os dados no PostgreSQL |
 | `adaptador.ia` | Entrega o áudio, a frase e o texto a falar à IA e executa a ferramenta que ela escolher |
 
+A página fica em `src/main/resources/static`. Ela só mostra o que a API devolve: não calcula valores nem carrega nada de outros sites.
+
 ## Tecnologias
 
-Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, Flyway, springdoc-openapi, Spring AI, Google Gemini, Docker Compose, Maven, JUnit, Testcontainers e ArchUnit.
+Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, Flyway, springdoc-openapi, Spring AI, Google Gemini, Docker Compose, Maven, JUnit, Testcontainers, ArchUnit e Playwright. A página usa HTML, CSS e JavaScript puros e a fonte [Figtree](https://github.com/erikdkennedy/figtree), com [licença OFL](src/main/resources/static/fonte/OFL.txt).
 
 ## O que aprendi
 
