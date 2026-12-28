@@ -238,6 +238,8 @@ class TelaIT {
         assertThat(elemento("#diferenca")).isVisible();
         assertThat(elemento("#diferenca")).containsText("R$ 1.010");
         assertThat(elemento("#diferenca")).containsText("a mais");
+        // O mês vale para o preço parcelado, e não para os R$ 10.990 à vista
+        assertThat(elemento("#primeiro-mes")).containsText("R$ 12.000 caberiam à vista");
         assertThat(elemento("#atencao")).isVisible();
         assertThat(textoDaPaginaSemARespostaCompleta()).doesNotContain("1.200", "R$ 2.000");
     }
@@ -267,6 +269,45 @@ class TelaIT {
         assertThat(elemento("#grafico")).isHidden();
         assertThat(elemento("#atencao")).isHidden();
         assertThat(elemento("#primeiro-mes")).isHidden();
+        assertThat(elemento("#numeros")).isHidden();
+    }
+
+    @Test
+    @DisplayName("R6, R8 e R10: o que já sairia da reserva por outra compra não é atribuído à compra nova")
+    void naoCulpaACompraNova() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar")).hasText("Compra confirmada");
+
+        // A parcela de R$ 600 cabe na folga: os R$ 2.300 são todos do tablet já confirmado
+        simular("Uma TV de 3.600 em 6 vezes", "simularCompra {'descricao': 'TV', 'preco': 3600, 'parcelas': 6}");
+
+        assertThat(elemento("#compra-entendida")).containsText("TV");
+        assertThat(elemento("#resumo")).hasText("Somando esta compra ao que já estava previsto, "
+                + "saem R$ 2.300 da sua reserva, em janeiro de 2027.");
+        assertThat(elemento("#atencao")).isVisible();
+        assertThat(elemento("#atencao")).containsText("a conta usa mais do que a sua reserva de hoje");
+        assertThat(elemento("#atencao")).not().containsText("esta compra");
+    }
+
+    @Test
+    @DisplayName("R10: parcelar pelo mesmo preço ou por menos aparece sem sinal trocado")
+    void mostraADiferencaZeroOuNegativa() {
+        cadastrarCenario();
+        abrir();
+
+        simular("Uma TV de 3.600 em 6 vezes, ou 3.600 à vista",
+                "simularCompra {'descricao': 'TV', 'preco': 3600, 'parcelas': 6, 'precoAVista': 3600}");
+        assertThat(elemento("#diferenca-valor")).hasText("Mesmo preço");
+
+        simular("Uma TV de 3.600 em 6 vezes, ou 4.000 à vista",
+                "simularCompra {'descricao': 'TV', 'preco': 3600, 'parcelas': 6, 'precoAVista': 4000}");
+        assertThat(elemento("#diferenca-valor")).hasText("R$ 400 a menos");
+        assertThat(elemento("#diferenca-texto")).containsText("10%");
+        assertThat(elemento("#corte")).isHidden();
     }
 
     @Test
@@ -509,6 +550,7 @@ class TelaIT {
         falar(FRASE_DO_TABLET, TABLET_DE_3_MIL);
         verTitulo(USA_A_RESERVA);
         pagina.waitForLoadState(LoadState.NETWORKIDLE);
+        assertThat(erros).isEmpty();
 
         assertThat(pedidos)
                 .contains(endereco() + "/", endereco() + "/compras")
@@ -546,6 +588,54 @@ class TelaIT {
         assertThat(seguros).hasSize(1);
         assertThat(ia.recebidos()).hasSize(1);
         assertThat(transcricao.recebidos).isEmpty();
+    }
+
+    @Test
+    @DisplayName("R2 e R3: enquanto o navegador pede o microfone, avisa e não aceita outro pedido")
+    void esperaAPermissaoDoMicrofone() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        pagina.addInitScript("""
+                const pedir = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                window.pedidosDeMicrofone = 0;
+                navigator.mediaDevices.getUserMedia = async opcoes => {
+                    window.pedidosDeMicrofone++;
+                    await new Promise(liberar => window.permitir = liberar);
+                    return pedir(opcoes);
+                };""");
+        pagina.navigate(endereco());
+
+        elemento("#microfone").click();
+        elemento("#microfone").click(new Locator.ClickOptions().setForce(true));
+
+        assertThat(elemento("#etapa")).hasText("Abrindo o microfone…");
+        assertThat(elemento("#simular")).hasAttribute("aria-disabled", "true");
+        assertThat(pagina.evaluate("window.pedidosDeMicrofone")).isEqualTo(1);
+        pagina.evaluate("window.permitir()");
+        esperarEtapa("ouvindo");
+        assertThat(elemento("#etapa")).hasText("Ouvindo. Toque para parar");
+    }
+
+    @Test
+    @DisplayName("R12 e R13: a confirmação que falha depois de outro pedido é avisada, sem mexer no resultado novo")
+    void avisaAFalhaDaConfirmacaoAntiga() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+        List<Route> seguros = new ArrayList<>();
+        pagina.route("**/compras/*", seguros::add);
+        elemento("#confirmar").click();
+        pagina.waitForCondition(() -> !seguros.isEmpty());
+
+        simular("Uma TV de 3.600 em 6 vezes", "simularCompra {'descricao': 'TV', 'preco': 3600, 'parcelas': 6}");
+        assertThat(elemento("#compra-entendida")).containsText("TV");
+        seguros.getFirst().abort();
+
+        assertThat(elemento("#aviso-microfone")).containsText("Tablet: a compra não foi confirmada.");
+        assertThat(elemento("#confirmar")).hasText("Confirmar esta compra");
+        assertThat(elemento("#confirmar-erro")).isHidden();
+        assertThat(comprasNoBanco()).isZero();
     }
 
     @Test
@@ -737,6 +827,43 @@ class TelaIT {
     }
 
     @Test
+    @DisplayName("R18: depois de gravar, o microfone é desligado")
+    void desligaOMicrofone() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        pagina.addInitScript("""
+                const pedir = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                navigator.mediaDevices.getUserMedia = async opcoes => window.fluxo = await pedir(opcoes);""");
+        pagina.navigate(endereco());
+
+        falar(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+
+        assertThat(pagina.evaluate("window.fluxo.getTracks().map(trilha => trilha.readyState)"))
+                .isEqualTo(List.of("ended"));
+    }
+
+    @Test
+    @DisplayName("R21 e R22: a página recusa código escrito dentro dela e pedido a outro site")
+    void bloqueiaCodigoEOutrosSites() {
+        abrir();
+
+        Object bloqueios = pagina.evaluate("""
+                async () => {
+                    const bloqueios = [];
+                    document.addEventListener('securitypolicyviolation', e => bloqueios.push(e.effectiveDirective));
+                    const codigo = document.createElement('script');
+                    codigo.textContent = 'window.invadiu = true';
+                    document.body.append(codigo);
+                    await fetch('https://outro-site.invalid/').catch(() => {});
+                    await new Promise(proximo => setTimeout(proximo, 100));
+                    return [...bloqueios, String(window.invadiu)];
+                }""");
+
+        assertThat(bloqueios).isEqualTo(List.of("script-src-elem", "connect-src", "undefined"));
+    }
+
+    @Test
     @DisplayName("R15: os botões têm pelo menos 44 pixels de altura, e o microfone, 168")
     void temBotoesGrandes() {
         abrir();
@@ -849,16 +976,20 @@ class TelaIT {
 
     private void verErro() {
         esperarEtapa("erro");
+        // É o que o leitor de tela anuncia, e o foco vai para o painel
+        assertThat(elemento("#etapa")).hasText("Não deu certo. Toque para falar");
+        assertThat(elemento("#painel")).isFocused();
         assertThat(elemento("#mensagem")).isVisible();
         assertThat(elemento("#tentar")).isVisible();
     }
 
     private void verOTabletDe3Mil() {
         verTitulo(USA_A_RESERVA);
-        assertThat(elemento("#resumo")).containsText("R$ 2.300");
+        assertThat(elemento("#resumo")).hasText("Saem R$ 2.300 da sua reserva, em janeiro de 2027.");
         assertThat(elemento("#primeiro-mes-valor")).isVisible();
         assertThat(elemento("#primeiro-mes-valor"))
                 .containsText("Maio de 2027", new LocatorAssertions.ContainsTextOptions().setIgnoreCase(true));
+        assertThat(elemento("#primeiro-mes")).containsText("R$ 3.000 caberiam à vista");
     }
 
     private void conferirOAudioEnviado() {
