@@ -19,6 +19,7 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.ReducedMotion;
+import com.microsoft.playwright.options.ViewportSize;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -577,6 +578,105 @@ class TelaIT {
     }
 
     @Test
+    @DisplayName("R5: a resposta toca sozinha, e o botão para e toca de novo")
+    void tocaEParaAResposta() {
+        cadastrarCenario();
+        abrir();
+
+        falar(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        assertThat(elemento("#ouvir")).hasText("Parar");
+
+        elemento("#ouvir").click();
+        assertThat(elemento("#ouvir")).hasText("Ouvir a resposta");
+        elemento("#ouvir").click();
+        assertThat(elemento("#ouvir")).hasText("Parar");
+    }
+
+    @Test
+    @DisplayName("R5: se o navegador bloqueia o som automático, a pessoa ouve pelo botão")
+    void ouvePeloBotaoSeOSomForBloqueado() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        // Recusa só a primeira vez, como o navegador faz sem um toque da pessoa
+        pagina.addInitScript("""
+                const tocar = HTMLMediaElement.prototype.play;
+                HTMLMediaElement.prototype.play = function () {
+                    HTMLMediaElement.prototype.play = tocar;
+                    return Promise.reject(new DOMException('bloqueado', 'NotAllowedError'));
+                };""");
+        pagina.navigate(endereco());
+
+        falar(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+
+        verTitulo(USA_A_RESERVA);
+        esperarEtapa("resultado");
+        assertThat(elemento("#ouvir")).hasText("Ouvir a resposta");
+        elemento("#ouvir").click();
+        assertThat(elemento("#ouvir")).hasText("Parar");
+    }
+
+    @Test
+    @DisplayName("R3: num navegador que não grava, explica, e escrever continua funcionando")
+    void explicaQueONavegadorNaoGrava() {
+        cadastrarCenario();
+        novaPagina(opcoes());
+        pagina.addInitScript("delete window.MediaRecorder");
+        pagina.navigate(endereco());
+
+        elemento("#microfone").click();
+
+        assertThat(elemento("#aviso-microfone")).containsText("não consegue gravar");
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+    }
+
+    @Test
+    @DisplayName("R12: um pedido recusado mostra o motivo e deixa tentar de novo")
+    void explicaOPedidoRecusado() {
+        cadastrarCenario();
+        abrir();
+
+        simular("Um tablet de 3 mil em março de 2040",
+                "simularCompra {'descricao': 'Tablet', 'preco': 3000, 'mes': 3, 'ano': 2040}");
+
+        verErro();
+        assertThat(elemento("#mensagem-titulo")).hasText("Não deu para simular");
+        assertThat(elemento("#mensagem-texto")).containsText("5 anos");
+        assertThat(elemento("#confirmar")).isHidden();
+    }
+
+    @Test
+    @DisplayName("R12 e R14: se a confirmação falha, explica, e confirmar de novo salva uma compra só")
+    void confirmaDeNovoDepoisDeUmaFalha() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
+        verTitulo(USA_A_RESERVA);
+        pagina.route("**/compras/*", Route::abort);
+
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar-erro")).isVisible();
+        assertThat(elemento("#confirmar")).hasText("Confirmar esta compra");
+        assertThat(comprasNoBanco()).isZero();
+
+        pagina.unroute("**/compras/*");
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar")).hasText("Compra confirmada");
+        assertThat(elemento("#confirmar-erro")).isHidden();
+        assertThat(comprasNoBanco()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("R19: a página avisa que o áudio e a frase vão para o Google e pede valores de teste")
+    void avisaSobreOGoogle() {
+        abrir();
+
+        assertThat(elemento(".privacidade")).isVisible();
+        assertThat(elemento(".privacidade")).containsText("O áudio e a frase vão para o Google");
+        assertThat(elemento(".privacidade")).containsText("Use só valores de teste");
+    }
+
+    @Test
     @DisplayName("R17: os textos têm contraste de pelo menos 4,5 para 1")
     void temContraste() {
         abrir(opcoes().setReducedMotion(ReducedMotion.REDUCE));
@@ -882,6 +982,7 @@ class TelaIT {
 
         seguros.getFirst().resume();
         verTitulo(USA_A_RESERVA);
+        assertThat(elemento("#ouvir")).hasText("Ouvir a resposta");
         capturar(nome + "-4-resultado.png");
 
         limparOBanco();
@@ -891,11 +992,16 @@ class TelaIT {
     }
 
     private void capturar(String nome) {
-        if (Boolean.getBoolean("tela.capturas")) {
-            pagina.screenshot(new Page.ScreenshotOptions()
-                    .setPath(Path.of("target", "tela", nome))
-                    .setFullPage(true));
-        }
+        // A janela cresce até caber tudo: na foto de página inteira do Chrome, a animação das barras recomeça
+        ViewportSize janela = pagina.viewportSize();
+        pagina.setViewportSize(janela.width, (Integer) pagina.evaluate("document.documentElement.scrollHeight"));
+        // Espera os efeitos de entrada acabarem. O anel e o esboço não acabam nunca
+        pagina.waitForFunction("""
+                () => document.getAnimations()
+                    .every(a => a.playState === 'finished' || a.effect.getComputedTiming().endTime === Infinity
+                        || a.effect.target.closest('#ondas'))""");
+        pagina.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target", "tela", nome)));
+        pagina.setViewportSize(janela.width, janela.height);
     }
 
     // Banco e API
@@ -932,10 +1038,10 @@ class TelaIT {
                 .toBodilessEntity();
     }
 
-    /** Meio segundo de silêncio, num WAV de verdade, para o Chrome conseguir tocar. */
+    /** Três segundos de silêncio, num WAV de verdade, para o Chrome conseguir tocar. */
     private static byte[] silencio() {
         int taxa = 8000;
-        int bytesDeSom = taxa; // meio segundo, com 2 bytes por amostra
+        int bytesDeSom = 3 * taxa * 2; // com 2 bytes por amostra
         ByteBuffer wav = ByteBuffer.allocate(44 + bytesDeSom).order(ByteOrder.LITTLE_ENDIAN);
         wav.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + bytesDeSom);
         wav.put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
