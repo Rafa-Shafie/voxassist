@@ -156,7 +156,7 @@ async function enviar(pedir, { frase = null, comVoz = false }) {
     fraseParaRepetir = frase;
     resultado.mostrarErro(erro);
     tentar.textContent = frase === null ? "Falar de novo" : "Tentar de novo";
-    irPara("erro", "Toque para tentar de novo");
+    irPara("erro", "Toque e fale");
   }
   travar(false);
   irAoPainel();
