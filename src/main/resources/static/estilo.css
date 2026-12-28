@@ -544,6 +544,11 @@ h1 {
   color: var(--texto-secundario);
 }
 
+.ja-apertado {
+  margin-top: 14px;
+  font-weight: 500;
+}
+
 .grafico {
   margin-top: 30px;
 }

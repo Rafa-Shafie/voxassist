@@ -105,6 +105,7 @@ function mostrarSimulacao(simulacao, textoCompleto) {
   escrever("titulo", TITULOS[simulacao.resultado]);
   $("resumo").replaceChildren(...resumo(simulacao));
   escrever("compra-entendida", compraEntendida(simulacao.compra));
+  mostrarMesesJaApertados(simulacao.mesesApertadosSemACompra);
   mostrarGrafico(simulacao);
   mostrarNumeros(simulacao);
   // Em "Não cabe" o aviso diria que a conta fecha, e ela não fecha (R10).
@@ -137,6 +138,13 @@ function compraEntendida({ descricao, preco, parcelas, mes }) {
     return `${inicio} à vista, em ${mesPorExtenso(mes)}.`;
   }
   return `${inicio} em ${parcelas} ${parcelas === 1 ? "vez" : "vezes"}, com compra em ${mesPorExtenso(mes)}.`;
+}
+
+function mostrarMesesJaApertados(meses) {
+  mostrar("ja-apertado", meses.length > 0);
+  const quando = new Intl.ListFormat("pt-BR").format(
+    mesesSeguidos(meses).map((seguidos) => periodo(seguidos[0], seguidos.at(-1))));
+  escrever("ja-apertado", `Mesmo sem esta compra, o saldo livre não bastaria ${quando}.`);
 }
 
 function mostrarGrafico({ compra, usoDaReserva }) {
@@ -183,10 +191,28 @@ function itemDoGrafico(mes, sai, maior, comAno) {
 function mesesEntre(primeiro, ultimo) {
   const meses = [primeiro];
   while (meses.at(-1) < ultimo) {
-    const [ano, numero] = meses.at(-1).split("-").map(Number);
-    meses.push(numero === 12 ? `${ano + 1}-01` : `${ano}-${String(numero + 1).padStart(2, "0")}`);
+    meses.push(mesSeguinte(meses.at(-1)));
   }
   return meses;
+}
+
+/** De janeiro, março e abril, faz dois grupos: [janeiro] e [março, abril]. */
+function mesesSeguidos(meses) {
+  const grupos = [];
+  for (const mes of meses) {
+    const ultimo = grupos.at(-1);
+    if (ultimo && mesSeguinte(ultimo.at(-1)) === mes) {
+      ultimo.push(mes);
+    } else {
+      grupos.push([mes]);
+    }
+  }
+  return grupos;
+}
+
+function mesSeguinte(mes) {
+  const [ano, numero] = mes.split("-").map(Number);
+  return numero === 12 ? `${ano + 1}-01` : `${ano}-${String(numero + 1).padStart(2, "0")}`;
 }
 
 function mostrarNumeros({ compra, resultado, corteMensalNecessario, custoDeParcelar, primeiroMesSemReserva }) {

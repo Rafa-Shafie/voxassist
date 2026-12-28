@@ -273,12 +273,13 @@ class TelaIT {
     }
 
     @Test
-    @DisplayName("R6, R8 e R10: o que já sairia da reserva por outra compra não é atribuído à compra nova")
+    @DisplayName("CA17, R6, R8, R10 e R23: o que já sairia da reserva por outra compra não é atribuído à compra nova")
     void naoCulpaACompraNova() {
         cadastrarCenario();
         abrir();
         simular(FRASE_DO_TABLET, TABLET_DE_3_MIL);
         verTitulo(USA_A_RESERVA);
+        assertThat(elemento("#ja-apertado")).isHidden();
         elemento("#confirmar").click();
         assertThat(elemento("#confirmar")).hasText("Compra confirmada");
 
@@ -288,9 +289,28 @@ class TelaIT {
         assertThat(elemento("#compra-entendida")).containsText("TV");
         assertThat(elemento("#resumo")).hasText("Somando esta compra ao que já estava previsto, "
                 + "saem R$ 2.300 da sua reserva, em janeiro de 2027.");
+        assertThat(elemento("#ja-apertado"))
+                .hasText("Mesmo sem esta compra, o saldo livre não bastaria em janeiro de 2027.");
         assertThat(elemento("#atencao")).isVisible();
         assertThat(elemento("#atencao")).containsText("a conta usa mais do que a sua reserva de hoje");
         assertThat(elemento("#atencao")).not().containsText("esta compra");
+    }
+
+    @Test
+    @DisplayName("R23: os meses já apertados que são seguidos aparecem juntos")
+    void juntaOsMesesApertadosSeguidos() {
+        cadastrarCenario();
+        abrir();
+        simular(FRASE_DO_COMPUTADOR, COMPUTADOR);
+        verTitulo(USA_A_RESERVA);
+        elemento("#confirmar").click();
+        assertThat(elemento("#confirmar")).hasText("Compra confirmada");
+
+        simular("Um fone de 100 reais", "simularCompra {'descricao': 'Fone', 'preco': 100}");
+
+        assertThat(elemento("#compra-entendida")).containsText("Fone");
+        assertThat(elemento("#ja-apertado")).hasText(
+                "Mesmo sem esta compra, o saldo livre não bastaria de março a novembro de 2027.");
     }
 
     @Test
