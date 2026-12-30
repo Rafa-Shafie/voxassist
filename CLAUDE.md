@@ -6,8 +6,8 @@ API de orçamento que simula o efeito de uma compra nos próximos meses. Java 21
 
 | Papel | Quem | O que faz |
 |---|---|---|
-| Autor da spec | o dono do projeto | escreve a spec, aprova ou desaprova antes do código e dá o ok final |
-| Orquestrador | a sessão principal | lê a spec, aponta dúvidas e sugere mudanças; depois do ok, escreve o contrato (interfaces e tipos comuns), divide, integra na `main`, roda todos os testes e pede o ok |
+| Dono da spec | o dono do projeto | diz os comportamentos que quer, completa o que faltou, aprova ou desaprova antes do código e dá o ok final |
+| Orquestrador | a sessão principal | escreve a spec a partir disso, aponta o que não foi dito e sugere melhorias com o motivo; depois do ok, escreve o contrato (interfaces e tipos comuns), divide, integra na `main`, roda todos os testes e pede o ok |
 | Testador | `testador` | escreve os testes de cada critério antes do código, depois do contrato em commit |
 | Desenvolvedor | `desenvolvedor` | constrói um pacote até os testes passarem, sem alterá-los |
 | Ajudante | `ajudante` | tarefas simples, sem regra de negócio |
