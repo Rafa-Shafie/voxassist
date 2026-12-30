@@ -6,10 +6,13 @@ API de orçamento que simula o efeito de uma compra nos próximos meses. Java 21
 
 | Papel | Quem | O que faz |
 |---|---|---|
-| Orquestrador | a sessão principal | escreve a spec e o contrato (interfaces e tipos comuns), divide, integra na `main`, roda todos os testes e pede o ok |
-| Desenvolvedor | `desenvolvedor` | constrói um pacote com testes, depois da spec aprovada e do contrato em commit |
+| Autor da spec | o dono do projeto | escreve a spec, aprova ou desaprova antes do código e dá o ok final |
+| Orquestrador | a sessão principal | lê a spec, aponta dúvidas e sugere mudanças; depois do ok, escreve o contrato (interfaces e tipos comuns), divide, integra na `main`, roda todos os testes e pede o ok |
+| Testador | `testador` | escreve os testes de cada critério antes do código, depois do contrato em commit |
+| Desenvolvedor | `desenvolvedor` | constrói um pacote até os testes passarem, sem alterá-los |
 | Ajudante | `ajudante` | tarefas simples, sem regra de negócio |
 | Revisor | `revisor` | confere a entrega integrada contra a spec, só lendo; recebe a spec, um arquivo com o diff e a saída dos testes |
+| Segundo revisor | Codex, fora desta sessão | confere a mesma entrega depois do `revisor` e antes do ok final |
 
 ## Delegar para agentes
 
@@ -43,7 +46,7 @@ Hexagonal, conferida pelo `ArquiteturaTest`:
 ## Regras permanentes
 
 - Nenhum código de funcionalidade antes de a spec ser aprovada. Regra nova ou alterada entra primeiro na spec.
-- Cada critério de aceite vira pelo menos um teste. Nunca enfraqueça, apague ou pule um teste para ele passar.
+- Cada critério de aceite vira pelo menos um teste, escrito antes do código e visto falhando. Integração com banco ou API externa tem teste de integração; todo bug vira teste de regressão. Nunca enfraqueça, apague ou pule um teste para ele passar.
 - A IA nunca calcula nem salva. Todo número vem do código.
 - Dinheiro usa `Dinheiro`, em centavos inteiros. Nunca `double` nem `float`.
 - Repetir um pedido não pode duplicar dado.
